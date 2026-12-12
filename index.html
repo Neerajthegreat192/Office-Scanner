@@ -23,36 +23,55 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .hidden{display:none!important}
 .muted{color:var(--muted)}
 .screen{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;background:#000}
-#cameraVideo{flex:1;width:100%;height:100%;object-fit:cover;background:#000}
 
-/* Fixed green guide frame */
-.guide-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  width:82%;height:auto;aspect-ratio:210/297;max-height:74%;
-  border:3px solid #10b981;border-radius:10px;
-  box-shadow:0 0 0 9999px rgba(0,0,0,0.45),0 0 20px rgba(16,185,129,0.55);
-  pointer-events:none;z-index:3}
-.guide-frame::before,.guide-frame::after{content:"";position:absolute;width:26px;height:26px;border:4px solid #10b981;border-radius:4px}
+/* ============ CAMERA SCREEN (Uncropped 4:3 wide layout) ============ */
+.cam-top{flex-shrink:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0b1220;border-bottom:1px solid #1e293b;z-index:5}
+.mode-toggle{display:inline-flex;background:#111c2e;border:1px solid #26364d;border-radius:99px;padding:3px;gap:2px}
+.mode-toggle button{background:transparent;color:#94a3b8;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700;transition:all .18s}
+.mode-toggle button.active{background:#059669;color:#fff;box-shadow:0 2px 8px #05966955}
+.cam-top-right{display:flex;gap:6px;align-items:center}
+
+.cam-stage{flex:1;position:relative;background:#000;overflow:hidden;min-height:0}
+#cameraVideo{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+
+/* Dynamically sized green guide frame matched to actual 4:3 video rect */
+.guide-frame{position:absolute;border:2.5px solid #10b981;border-radius:10px;
+  box-shadow:0 0 0 9999px rgba(0,0,0,0.42),0 0 18px rgba(16,185,129,0.45);
+  pointer-events:none;z-index:3;transition:all .15s ease}
+.guide-frame::before,.guide-frame::after{content:"";position:absolute;width:24px;height:24px;border:4px solid #10b981;border-radius:4px}
 .guide-frame::before{top:-4px;left:-4px;border-right:none;border-bottom:none}
 .guide-frame::after{bottom:-4px;right:-4px;border-left:none;border-top:none}
-.guide-hint{position:absolute;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  background:#065f46cc;color:#fff;padding:7px 14px;border-radius:99px;font-size:12px;font-weight:600;
-  backdrop-filter:blur(6px);z-index:4;white-space:nowrap}
-.cam-top{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 12px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(#000c,transparent);z-index:5}
-.cam-top-right{display:flex;gap:8px;align-items:center}
-.cam-bottom{position:absolute;bottom:0;left:0;right:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;background:linear-gradient(transparent,#000d);z-index:5}
-#captureBtn{width:76px;height:76px;border-radius:50%;background:#fff;border:5px solid #10b981;box-shadow:0 0 0 3px #fff,0 0 0 5px #10b981;color:#000;font-size:26px;font-weight:900;transition:transform .1s}
-#captureBtn:active{transform:scale(.93)}
-.pill{background:#000a;border:1px solid #ffffff33;color:#fff;padding:8px 13px;border-radius:99px;font-size:13px;font-weight:600;backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:5px}
-.pill.green{background:#065f46dd;border-color:#10b981;color:#d1fae5}
-#camCount{background:#059669;color:#fff;padding:5px 13px;border-radius:99px;font-weight:800;font-size:13px;box-shadow:0 4px 12px #0008}
 
-/* Crop screen */
-.crop-wrap{flex:1;position:relative;background:#070d17;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top)}
+.guide-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  background:#065f46dd;color:#fff;padding:5px 13px;border-radius:99px;font-size:12px;font-weight:600;
+  backdrop-filter:blur(6px);z-index:4;white-space:nowrap;pointer-events:none}
+
+/* Hardware Zoom Bar */
+.zoom-bar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  display:inline-flex;align-items:center;gap:4px;background:#0b1220cc;border:1px solid #ffffff26;
+  padding:4px 6px;border-radius:99px;backdrop-filter:blur(8px);z-index:5}
+.zoom-bar button{background:transparent;color:#e2e8f0;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;min-width:30px}
+.zoom-bar button.active{background:#059669;color:#fff}
+.zoom-val{font-size:12px;font-weight:800;color:#a7f3d0;min-width:38px;text-align:center}
+
+.cam-bottom{flex-shrink:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:#0b1220;border-top:1px solid #1e293b;z-index:5}
+.cam-slot-left{display:flex;justify-content:flex-start}
+.cam-slot-right{display:flex;justify-content:flex-end;gap:6px}
+#captureBtn{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid #10b981;box-shadow:0 0 0 3px #fff,0 0 0 5px #10b981;color:#000;font-size:24px;font-weight:900;transition:transform .1s;position:relative}
+#captureBtn:active{transform:scale(.92)}
+.pill{background:#162235;border:1px solid #334155;color:#fff;padding:8px 12px;border-radius:99px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pill.green{background:#059669;border-color:#34d399;color:#fff}
+.pill.icon-only{padding:7px 10px}
+
+/* ============ CROP SCREEN ============ */
+.crop-wrap{flex:1;position:relative;background:#070d17;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top);min-height:0}
 #cropCanvas{max-width:100%;max-height:100%;display:block;touch-action:none}
-.crop-bar{padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#111c2e;border-top:1px solid var(--line)}
-.crop-hint{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#000b;border:1px solid #10b98155;padding:6px 13px;border-radius:99px;font-size:12px;color:#a7f3d0;z-index:2;white-space:nowrap;pointer-events:none}
+.crop-footer{background:#111c2e;border-top:1px solid var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.crop-bar{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px}
+.crop-hint{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#000c;border:1px solid #10b98166;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;color:#a7f3d0;z-index:2;white-space:nowrap;pointer-events:none}
+.batch-quick-btn{width:100%;padding:9px 12px;border-radius:10px;background:#064e3b;border:1px solid #10b981;color:#d1fae5;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
 
-/* Pages screen */
+/* ============ PAGES SCREEN ============ */
 #pagesSection{background:#0b1220;padding-top:env(safe-area-inset-top)}
 .pages-header{padding:12px 14px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #pageViewer{flex:1;position:relative;overflow:hidden;min-height:0}
@@ -66,7 +85,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .dot.active{background:#10b981;width:22px;border-radius:99px}
 .pages-bar{padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:2fr 1fr;gap:8px;background:#111c2e;border-top:1px solid var(--line)}
 
-/* Modal & Form controls */
+/* ============ MODAL & FORM ============ */
 .overlay{position:fixed;inset:0;background:#000c;z-index:100;display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:520px;background:#111c2e;border-top:1px solid #26364d;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;animation:up .2s ease}
 @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
@@ -79,7 +98,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .seg button.active{background:#059669;color:#fff}
 .modal-btn{padding:14px;border-radius:13px;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
 
-#toast{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #475569;color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;font-weight:600;z-index:200;box-shadow:0 6px 20px #000a;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;bottom:108px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #475569;color:#fff;padding:9px 17px;border-radius:99px;font-size:13px;font-weight:600;z-index:200;box-shadow:0 6px 20px #000a;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:150;transition:opacity .12s}
 #flash.on{opacity:1}
@@ -92,21 +111,39 @@ button:disabled{opacity:.4;cursor:not-allowed}
 
 <!-- ============ SCREEN 1: CAMERA ============ -->
 <div id="cameraSection" class="screen">
-  <video id="cameraVideo" autoplay playsinline muted></video>
-  <div class="guide-frame"></div>
-  <div class="guide-hint">Align paper inside the green frame</div>
   <div class="cam-top">
-    <button id="closeCamBtn" class="pill hidden">✕ Pages</button>
-    <div id="camCount" class="hidden">0</div>
+    <div class="mode-toggle" id="scanModeToggle">
+      <button type="button" data-scanmode="single" class="active">📄 Single</button>
+      <button type="button" data-scanmode="batch">📚 Batch</button>
+    </div>
     <div class="cam-top-right">
-      <button id="torchBtn" class="pill hidden" title="Flashlight">🔦</button>
-      <button id="switchCamBtn" class="pill" title="Switch Camera">🔄</button>
+      <button id="torchBtn" class="pill icon-only hidden" title="Flashlight">🔦</button>
+      <button id="lensBtn" class="pill icon-only hidden" title="Switch Wide / Main Lens">📐</button>
+      <button id="switchCamBtn" class="pill icon-only" title="Switch Front / Back Camera">🔄</button>
     </div>
   </div>
+
+  <div id="camStage" class="cam-stage">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <div id="guideFrame" class="guide-frame"></div>
+    <div id="guideHint" class="guide-hint">Single Mode • Align paper inside frame</div>
+    <div id="zoomBar" class="zoom-bar hidden">
+      <button type="button" id="zoomWideBtn" class="hidden">Wide</button>
+      <button type="button" id="zoomOutBtn">−</button>
+      <span id="zoomVal" class="zoom-val">1.0x</span>
+      <button type="button" id="zoomInBtn">+</button>
+    </div>
+  </div>
+
   <div class="cam-bottom">
-    <button id="pagesBtn" class="pill">📄 <span id="pagesBtnCount">0</span> Pages</button>
+    <div class="cam-slot-left">
+      <button id="pagesBtn" class="pill">📄 <span id="pagesBtnCount">0</span></button>
+    </div>
     <button id="captureBtn" aria-label="Capture">●</button>
-    <button id="galleryBtn" class="pill">🖼️ Gallery</button>
+    <div class="cam-slot-right">
+      <button id="galleryBtn" class="pill">🖼️ Gallery</button>
+      <button id="batchReviewBtn" class="pill green hidden">✓ Crop (<span id="batchCount">0</span>)</button>
+    </div>
   </div>
   <input id="galleryInput" type="file" accept="image/*" multiple class="hidden">
 </div>
@@ -117,10 +154,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <canvas id="cropCanvas"></canvas>
     <div id="cropHint" class="crop-hint">Drag green corners to adjust</div>
   </div>
-  <div class="crop-bar">
-    <button id="cropCancelBtn" class="btn secondary">✕ Cancel</button>
-    <button id="cropResetBtn" class="btn secondary">↺ Reset</button>
-    <button id="cropApplyBtn" class="btn primary">✓ Apply</button>
+  <div class="crop-footer">
+    <button id="batchAutoCropBtn" class="batch-quick-btn hidden">⚡ Auto-Crop Remaining Pages</button>
+    <div class="crop-bar">
+      <button id="cropCancelBtn" class="btn secondary">✕ Cancel</button>
+      <button id="cropResetBtn" class="btn secondary">↺ Reset</button>
+      <button id="cropApplyBtn" class="btn primary">✓ Apply</button>
+    </div>
   </div>
 </div>
 
@@ -165,8 +205,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <!-- ============ MODAL: ENHANCE MODE ============ -->
 <div id="enhanceModal" class="overlay hidden">
   <div class="sheet">
-    <h3>Enhance Page</h3>
-    <p class="muted" style="margin:0 0 2px;font-size:13px">Removes shadows &amp; sharpens text</p>
+    <h3 id="enhanceTitle">Enhance Page</h3>
+    <p id="enhanceSub" class="muted" style="margin:0 0 2px;font-size:13px">Removes shadows &amp; sharpens text</p>
     <button data-enh="magic" class="modal-btn primary">✨ Magic (Shadow Removal)</button>
     <button data-enh="bw" class="modal-btn secondary">⚫ Black &amp; White (Crisp)</button>
     <button data-enh="original" class="modal-btn secondary">🖼️ Original (Clean)</button>
@@ -183,7 +223,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 'use strict';
 
 /* ============================================================
-   PWA MANIFEST (Dynamic single-file install metadata)
+   PWA MANIFEST
    ============================================================ */
 (function attachManifest(){
   try {
@@ -191,12 +231,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0b1220"/><rect x="34" y="24" width="124" height="144" rx="14" fill="none" stroke="#10b981" stroke-width="12"/><line x1="56" y1="68" x2="136" y2="68" stroke="#a7f3d0" stroke-width="10" stroke-linecap="round"/><line x1="56" y1="100" x2="136" y2="100" stroke="#a7f3d0" stroke-width="10" stroke-linecap="round"/><line x1="56" y1="132" x2="108" y2="132" stroke="#10b981" stroke-width="10" stroke-linecap="round"/></svg>'
     );
     const manifest = {
-      name: 'Office Scanner',
-      short_name: 'Scanner',
-      start_url: '.',
-      display: 'standalone',
-      background_color: '#0b1220',
-      theme_color: '#0b1220',
+      name: 'Office Scanner', short_name: 'Scanner', start_url: '.',
+      display: 'standalone', background_color: '#0b1220', theme_color: '#0b1220',
       icons: [{ src: svgIcon, sizes: '192x192', type: 'image/svg+xml' }]
     };
     const link = document.createElement('link');
@@ -216,11 +252,11 @@ const toast = m => {
   t.textContent = m;
   t.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
 };
 const showBusy = (m = 'Processing…') => { $('busyText').textContent = m; $('busy').classList.remove('hidden'); };
 const hideBusy = () => $('busy').classList.add('hidden');
-const flash = () => { $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 130); };
+const flash = () => { $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 120); };
 const showScreen = id => ['cameraSection','cropSection','pagesSection'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 const modeLabel = m => m === 'magic' ? 'Magic' : m === 'bw' ? 'B&W' : 'Original';
 
@@ -228,8 +264,7 @@ const modeLabel = m => m === 'magic' ? 'Magic' : m === 'bw' ? 'B&W' : 'Original'
    INDEXEDDB AUTO-SAVE
    ============================================================ */
 const DB = (() => {
-  const DB_NAME = 'OfficeScannerDB';
-  const DB_VER = 1;
+  const DB_NAME = 'OfficeScannerDB', DB_VER = 1;
   let dbPromise = null;
 
   function open(){
@@ -254,8 +289,7 @@ const DB = (() => {
       await new Promise((res, rej) => {
         const tx = db.transaction('pages', 'readwrite');
         tx.objectStore('pages').put(page);
-        tx.oncomplete = res;
-        tx.onerror = () => rej(tx.error);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
       });
     } catch(_) {}
   }
@@ -266,8 +300,7 @@ const DB = (() => {
       await new Promise((res, rej) => {
         const tx = db.transaction('pages', 'readwrite');
         tx.objectStore('pages').delete(id);
-        tx.oncomplete = res;
-        tx.onerror = () => rej(tx.error);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
       });
     } catch(_) {}
   }
@@ -278,8 +311,7 @@ const DB = (() => {
       await new Promise((res, rej) => {
         const tx = db.transaction('meta', 'readwrite');
         tx.objectStore('meta').put({ key: 'order', ids });
-        tx.oncomplete = res;
-        tx.onerror = () => rej(tx.error);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
       });
     } catch(_) {}
   }
@@ -291,8 +323,7 @@ const DB = (() => {
         const tx = db.transaction(['pages', 'meta'], 'readwrite');
         tx.objectStore('pages').clear();
         tx.objectStore('meta').clear();
-        tx.oncomplete = res;
-        tx.onerror = () => rej(tx.error);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
       });
     } catch(_) {}
   }
@@ -321,7 +352,7 @@ const DB = (() => {
 })();
 
 /* ============================================================
-   IMAGE PROCESSING CORE (Runs in Web Worker + safe fallback)
+   IMAGE PROCESSING CORE (Web Worker + fallback)
    ============================================================ */
 function createProcessorCore(){
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -372,15 +403,11 @@ function createProcessorCore(){
     let Hm = null;
     if (W >= 40 && H >= 40){
       try {
-        Hm = homography(
-          [{x:0,y:0},{x:W-1,y:0},{x:W-1,y:H-1},{x:0,y:H-1}],
-          [tl, tr, br, bl]
-        );
+        Hm = homography([{x:0,y:0},{x:W-1,y:0},{x:W-1,y:H-1},{x:0,y:H-1}], [tl, tr, br, bl]);
       } catch(_) { Hm = null; }
     }
 
     if (!Hm){
-      // Fallback: axis-aligned bounding box
       const minX = clamp(Math.floor(Math.min(tl.x,tr.x,br.x,bl.x)), 0, sw - 1);
       const maxX = clamp(Math.ceil(Math.max(tl.x,tr.x,br.x,bl.x)), minX + 1, sw);
       const minY = clamp(Math.floor(Math.min(tl.y,tr.y,br.y,bl.y)), 0, sh - 1);
@@ -409,10 +436,7 @@ function createProcessorCore(){
         }
         const fx = sx - ix, fy = sy - iy;
         const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
-        const p00 = (iy * sw + ix) * 4;
-        const p10 = p00 + 4;
-        const p01 = p00 + sw * 4;
-        const p11 = p01 + 4;
+        const p00 = (iy * sw + ix) * 4, p10 = p00 + 4, p01 = p00 + sw * 4, p11 = p01 + 4;
         od[di]   = srcData[p00]*w00 + srcData[p10]*w10 + srcData[p01]*w01 + srcData[p11]*w11;
         od[di+1] = srcData[p00+1]*w00 + srcData[p10+1]*w10 + srcData[p01+1]*w01 + srcData[p11+1]*w11;
         od[di+2] = srcData[p00+2]*w00 + srcData[p10+2]*w10 + srcData[p01+2]*w01 + srcData[p11+2]*w11;
@@ -422,17 +446,11 @@ function createProcessorCore(){
     return { data: od, w: W, h: H };
   }
 
-  // Smooth local background estimation + division normalization (Shadow Removal)
   function removeShadows(d, w, h){
-    const bw = 64;
-    const bh = Math.max(8, Math.round(bw * h / w));
-    const n = bw * bh;
-    let bgR = new Float32Array(n);
-    let bgG = new Float32Array(n);
-    let bgB = new Float32Array(n);
+    const bw = 64, bh = Math.max(8, Math.round(bw * h / w)), n = bw * bh;
+    let bgR = new Float32Array(n), bgG = new Float32Array(n), bgB = new Float32Array(n);
     const lums = new Float32Array(n);
 
-    // 1) Estimate paper color per cell using 2nd-brightest sample (ignores dark text & noise spikes)
     for (let by = 0; by < bh; by++){
       const y0 = Math.floor(by * h / bh), y1 = Math.max(y0 + 1, Math.floor((by + 1) * h / bh));
       for (let bx = 0; bx < bw; bx++){
@@ -445,50 +463,34 @@ function createProcessorCore(){
             const idx = (py * w + px) * 4;
             const r = d[idx], g = d[idx+1], b = d[idx+2];
             const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            if (lum > b1){
-              b2 = b1; r2 = r1; g2 = g1; bl2 = bl1;
-              b1 = lum; r1 = r; g1 = g; bl1 = b;
-            } else if (lum > b2){
-              b2 = lum; r2 = r; g2 = g; bl2 = b;
-            }
+            if (lum > b1){ b2 = b1; r2 = r1; g2 = g1; bl2 = bl1; b1 = lum; r1 = r; g1 = g; bl1 = b; }
+            else if (lum > b2){ b2 = lum; r2 = r; g2 = g; bl2 = b; }
           }
         }
         const bi = by * bw + bx;
-        bgR[bi] = b2 >= 0 ? r2 : r1;
-        bgG[bi] = b2 >= 0 ? g2 : g1;
-        bgB[bi] = b2 >= 0 ? bl2 : bl1;
+        bgR[bi] = b2 >= 0 ? r2 : r1; bgG[bi] = b2 >= 0 ? g2 : g1; bgB[bi] = b2 >= 0 ? bl2 : bl1;
         lums[bi] = b2 >= 0 ? b2 : b1;
       }
     }
 
-    // 2) Global paper brightness floor so large solid-black regions don't bleach to white
     const sorted = Float32Array.from(lums).sort();
-    const globalPaper = sorted[Math.floor(n * 0.78)] || 200;
-    const minBg = Math.max(45, globalPaper * 0.42);
+    const minBg = Math.max(45, (sorted[Math.floor(n * 0.78)] || 200) * 0.42);
 
-    // 3) 2-pass separable box blur on low-res illumination map
     function blurPlane(src){
-      const tmp = new Float32Array(n);
-      const dst = new Float32Array(n);
+      const tmp = new Float32Array(n), dst = new Float32Array(n);
       for (let pass = 0; pass < 2; pass++){
         const inp = pass === 0 ? src : dst;
         for (let y = 0; y < bh; y++){
           for (let x = 0; x < bw; x++){
             let s = 0, c = 0;
-            for (let k = -2; k <= 2; k++){
-              const xx = clamp(x + k, 0, bw - 1);
-              s += inp[y * bw + xx]; c++;
-            }
+            for (let k = -2; k <= 2; k++){ s += inp[y * bw + clamp(x + k, 0, bw - 1)]; c++; }
             tmp[y * bw + x] = s / c;
           }
         }
         for (let y = 0; y < bh; y++){
           for (let x = 0; x < bw; x++){
             let s = 0, c = 0;
-            for (let k = -2; k <= 2; k++){
-              const yy = clamp(y + k, 0, bh - 1);
-              s += tmp[yy * bw + x]; c++;
-            }
+            for (let k = -2; k <= 2; k++){ s += tmp[clamp(y + k, 0, bh - 1) * bw + x]; c++; }
             dst[y * bw + x] = Math.max(minBg, s / c);
           }
         }
@@ -496,37 +498,22 @@ function createProcessorCore(){
       return dst;
     }
 
-    bgR = blurPlane(bgR);
-    bgG = blurPlane(bgG);
-    bgB = blurPlane(bgB);
+    bgR = blurPlane(bgR); bgG = blurPlane(bgG); bgB = blurPlane(bgB);
 
-    // 4) Precompute tone curve LUT (stretches [16..230] -> [0..255] + crisper ink)
     const lut = new Uint8ClampedArray(256);
-    for (let i = 0; i < 256; i++){
-      let t = clamp((i - 16) / 214, 0, 1);
-      t = Math.pow(t, 1.22);
-      lut[i] = Math.round(t * 255);
-    }
+    for (let i = 0; i < 256; i++) lut[i] = Math.round(Math.pow(clamp((i - 16) / 214, 0, 1), 1.22) * 255);
 
-    // 5) Divide full-res pixels by bilinearly-interpolated illumination map
     for (let y = 0; y < h; y++){
       const fy = (y + 0.5) * bh / h - 0.5;
-      const iy0 = clamp(Math.floor(fy), 0, bh - 1);
-      const iy1 = clamp(iy0 + 1, 0, bh - 1);
-      const wy = fy - Math.floor(fy);
-      const wy0 = iy0 === iy1 ? 1 : 1 - wy;
-      const wy1 = iy0 === iy1 ? 0 : wy;
+      const iy0 = clamp(Math.floor(fy), 0, bh - 1), iy1 = clamp(iy0 + 1, 0, bh - 1);
+      const wy = fy - Math.floor(fy), wy0 = iy0 === iy1 ? 1 : 1 - wy, wy1 = iy0 === iy1 ? 0 : wy;
 
       for (let x = 0; x < w; x++){
         const fx = (x + 0.5) * bw / w - 0.5;
-        const ix0 = clamp(Math.floor(fx), 0, bw - 1);
-        const ix1 = clamp(ix0 + 1, 0, bw - 1);
-        const wx = fx - Math.floor(fx);
-        const wx0 = ix0 === ix1 ? 1 : 1 - wx;
-        const wx1 = ix0 === ix1 ? 0 : wx;
+        const ix0 = clamp(Math.floor(fx), 0, bw - 1), ix1 = clamp(ix0 + 1, 0, bw - 1);
+        const wx = fx - Math.floor(fx), wx0 = ix0 === ix1 ? 1 : 1 - wx, wx1 = ix0 === ix1 ? 0 : wx;
 
-        const i00 = iy0 * bw + ix0, i10 = iy0 * bw + ix1;
-        const i01 = iy1 * bw + ix0, i11 = iy1 * bw + ix1;
+        const i00 = iy0 * bw + ix0, i10 = iy0 * bw + ix1, i01 = iy1 * bw + ix0, i11 = iy1 * bw + ix1;
         const w00 = wx0 * wy0, w10 = wx1 * wy0, w01 = wx0 * wy1, w11 = wx1 * wy1;
 
         const br = bgR[i00]*w00 + bgR[i10]*w10 + bgR[i01]*w01 + bgR[i11]*w11;
@@ -537,7 +524,6 @@ function createProcessorCore(){
         let r = lut[clamp(Math.round((d[di]   / br) * 255), 0, 255)];
         let g = lut[clamp(Math.round((d[di+1] / bg) * 255), 0, 255)];
         let b = lut[clamp(Math.round((d[di+2] / bb) * 255), 0, 255)];
-
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
         const sat = Math.max(r, g, b) - Math.min(r, g, b);
         if (lum > 226 && sat < 26){ r = g = b = 255; }
@@ -571,7 +557,6 @@ function createProcessorCore(){
       return { data: d, w, h };
     }
 
-    // Run shadow removal for both Magic and B&W
     removeShadows(d, w, h);
 
     if (mode === 'bw'){
@@ -579,16 +564,12 @@ function createProcessorCore(){
       for (let i = 0, j = 0; i < d.length; i += 4, j++){
         gray[j] = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
       }
-      // Proportional block size prevents hollowing out bold headings on high-res scans
       const bs = Math.max(21, (Math.round(Math.min(w, h) / 35) | 1));
-      const half = (bs - 1) >> 1;
-      const stride = w + 1;
+      const half = (bs - 1) >> 1, stride = w + 1;
       const integral = new Float64Array(stride * (h + 1));
       for (let y = 0; y < h; y++){
         let rowSum = 0;
-        const rowOff = y * w;
-        const iCur = (y + 1) * stride;
-        const iPrev = y * stride;
+        const rowOff = y * w, iCur = (y + 1) * stride, iPrev = y * stride;
         for (let x = 0; x < w; x++){
           rowSum += gray[rowOff + x];
           integral[iCur + x + 1] = integral[iPrev + x + 1] + rowSum;
@@ -599,9 +580,7 @@ function createProcessorCore(){
         const r1 = y1 * stride, r2 = (y2 + 1) * stride;
         for (let x = 0; x < w; x++){
           const x1 = Math.max(0, x - half), x2 = Math.min(w - 1, x + half);
-          const area = (x2 - x1 + 1) * (y2 - y1 + 1);
-          const sum = integral[r2 + x2 + 1] - integral[r1 + x2 + 1] - integral[r2 + x1] + integral[r1 + x1];
-          const mean = sum / area;
+          const mean = (integral[r2 + x2 + 1] - integral[r1 + x2 + 1] - integral[r2 + x1] + integral[r1 + x1]) / ((x2 - x1 + 1) * (y2 - y1 + 1));
           const px = gray[y * w + x];
           const v = (px > mean - 12 && px > 70) ? 255 : 0;
           const idx = (y * w + x) * 4;
@@ -611,7 +590,6 @@ function createProcessorCore(){
       return { data: d, w, h };
     }
 
-    // Magic mode: finish with light sharpen
     applySharpen(d, w, h, 0.5);
     return { data: d, w, h };
   }
@@ -620,12 +598,11 @@ function createProcessorCore(){
 }
 
 /* ============================================================
-   WEB WORKER BRIDGE (with automatic main-thread fallback)
+   WEB WORKER BRIDGE
    ============================================================ */
 const Processor = (() => {
   const fallbackCore = createProcessorCore();
-  let worker = null;
-  let seq = 0;
+  let worker = null, seq = 0;
   const pending = new Map();
 
   try {
@@ -637,13 +614,11 @@ const Processor = (() => {
           if (type === 'warp'){
             const res = core.warpPixels(payload.data, payload.sw, payload.sh, payload.corners, payload.maxDim);
             self.postMessage({ id, ok: true, result: res }, [res.data.buffer]);
-          } else if (type === 'enhance'){
+          } else {
             const res = core.enhancePixels(payload.data, payload.w, payload.h, payload.mode);
             self.postMessage({ id, ok: true, result: res }, [res.data.buffer]);
           }
-        } catch (err) {
-          self.postMessage({ id, ok: false, error: err.message });
-        }
+        } catch (err) { self.postMessage({ id, ok: false, error: err.message }); }
       };
     `;
     worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
@@ -655,30 +630,24 @@ const Processor = (() => {
       ok ? p.res(result) : p.rej(new Error(error));
     };
     worker.onerror = () => { worker = null; };
-  } catch(_) {
-    worker = null;
-  }
+  } catch(_) { worker = null; }
 
   function run(type, payload, transfer){
     if (worker){
       return new Promise((res, rej) => {
         const id = ++seq;
         pending.set(id, { res, rej });
-        try {
-          worker.postMessage({ id, type, payload }, transfer);
-        } catch(_) {
-          pending.delete(id);
-          worker = null;
-          res(runFallback(type, payload));
-        }
+        try { worker.postMessage({ id, type, payload }, transfer); }
+        catch(_) { pending.delete(id); worker = null; res(runFallback(type, payload)); }
       });
     }
     return new Promise(res => setTimeout(() => res(runFallback(type, payload)), 20));
   }
 
   function runFallback(type, payload){
-    if (type === 'warp') return fallbackCore.warpPixels(payload.data, payload.sw, payload.sh, payload.corners, payload.maxDim);
-    return fallbackCore.enhancePixels(payload.data, payload.w, payload.h, payload.mode);
+    return type === 'warp'
+      ? fallbackCore.warpPixels(payload.data, payload.sw, payload.sh, payload.corners, payload.maxDim)
+      : fallbackCore.enhancePixels(payload.data, payload.w, payload.h, payload.mode);
   }
 
   async function warp(srcCanvas, corners, maxDim = 2200){
@@ -709,25 +678,35 @@ const Processor = (() => {
    ============================================================ */
 let stream = null;
 let facing = 'environment';
+let rearCameras = [];       // enumerated back lenses (main / ultra-wide)
+let activeRearIdx = 0;
 let torchOn = false;
-let pages = [];           // [{id, dataUrl, warpedDataUrl, rawDataUrl, corners, rotation, w, h, mode}]
+let zoomCaps = null;        // { min, max, step }
+let currentZoom = 1;
+
+let scanMode = 'single';    // 'single' | 'batch'
+let pages = [];             // saved pages
 let currentPage = 0;
 
+// Batch capture & end-of-batch crop queue
+let batchQueue = [];        // [{ rawDataUrl, corners }]
+let batchReviewTotal = 0;
+let batchReviewIndex = 0;
+let batchCropped = [];      // [{ rawDataUrl, corners, warpedDataUrl }]
+
 // Crop state
-let cropImage = null;     // canvas of uncropped raw image
+let cropImage = null;
 let cropCanvas, cropCtx;
 let cropCorners = [];
 let cropDragIdx = -1;
 let cropDisplayScale = 1;
-let cropContext = 'new';  // 'new' | 'gallery' | 'edit'
+let cropContext = 'single'; // 'single' | 'batch' | 'edit'
 let cropEditIndex = -1;
-
-// Gallery multi-image queue
-let galleryQueue = [];
-let galleryTotal = 0;
+let currentBatchItem = null;
 
 // Enhance modal state
-let pendingNewPage = null; // { rawCanvas, corners, warpedCanvas }
+let pendingSinglePage = null; // { rawCanvas, corners, warpedCanvas }
+let pendingBatchFinish = false;
 let modePickerIndex = -1;
 
 // Export quality setting
@@ -739,7 +718,7 @@ const QUALITY_PRESETS = {
 };
 
 /* ============================================================
-   CANVAS / IMAGE UTILITIES
+   IMAGE / CANVAS HELPERS
    ============================================================ */
 function loadImageFromUrl(url){
   return new Promise((res, rej) => {
@@ -785,41 +764,151 @@ function rotateCanvas(src, deg){
 }
 
 /* ============================================================
-   CAMERA + TORCH
+   SCAN MODE TOGGLE (Single vs Batch)
    ============================================================ */
-async function startCamera(){
+function setScanMode(mode){
+  scanMode = mode;
+  $('scanModeToggle').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.scanmode === mode);
+  });
+  updateBatchUi();
+}
+
+$('scanModeToggle').querySelectorAll('button').forEach(btn => {
+  btn.onclick = () => {
+    const next = btn.dataset.scanmode;
+    if (next === scanMode) return;
+    setScanMode(next);
+    toast(next === 'batch' ? 'Batch Mode: Scan multiple pages, crop at end' : 'Single Mode: Crop after each photo');
+  };
+});
+
+function updateBatchUi(){
+  const n = batchQueue.length;
+  $('batchCount').textContent = n;
+  const hasBatch = n > 0;
+  $('batchReviewBtn').classList.toggle('hidden', !hasBatch);
+  $('galleryBtn').classList.toggle('hidden', hasBatch);
+
+  if (scanMode === 'batch'){
+    $('guideHint').textContent = hasBatch
+      ? `Batch Mode • ${n} captured — Tap ✓ Crop when done`
+      : 'Batch Mode • Keep tapping ● to scan pages';
+  } else {
+    $('guideHint').textContent = hasBatch
+      ? `Single Mode • ${n} batch photo${n > 1 ? 's' : ''} waiting`
+      : 'Single Mode • Align paper inside frame';
+  }
+}
+
+/* ============================================================
+   CAMERA + 4:3 WIDE VIEW + HARDWARE ZOOM + MULTI-LENS + TORCH
+   ============================================================ */
+async function discoverRearLenses(){
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videos = devices.filter(d => d.kind === 'videoinput');
+    const backs = videos.filter(d => !/front|user|selfie/i.test(d.label || ''));
+    if (backs.length > 1){
+      rearCameras = backs;
+      // Put ultra-wide label first if clearly labeled, otherwise keep system order
+      const currentId = stream?.getVideoTracks()[0]?.getSettings?.().deviceId;
+      const found = rearCameras.findIndex(d => d.deviceId === currentId);
+      if (found >= 0) activeRearIdx = found;
+    } else {
+      rearCameras = [];
+    }
+    $('lensBtn').classList.toggle('hidden', facing !== 'environment' || rearCameras.length < 2);
+  } catch(_) {
+    $('lensBtn').classList.add('hidden');
+  }
+}
+
+async function applyHardwareZoom(val){
+  if (!stream || !zoomCaps) return;
+  const track = stream.getVideoTracks()[0];
+  if (!track) return;
+  const target = clamp(Number(val.toFixed(2)), zoomCaps.min, zoomCaps.max);
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: target }] });
+    currentZoom = target;
+    updateZoomUi();
+  } catch(_) {}
+}
+
+function updateZoomUi(){
+  if (!zoomCaps || zoomCaps.max <= zoomCaps.min){
+    $('zoomBar').classList.add('hidden');
+    return;
+  }
+  $('zoomBar').classList.remove('hidden');
+  $('zoomVal').textContent = currentZoom.toFixed(1) + 'x';
+
+  const hasWide = zoomCaps.min < 0.95;
+  $('zoomWideBtn').classList.toggle('hidden', !hasWide);
+  if (hasWide){
+    const wideTarget = Math.max(zoomCaps.min, 0.6);
+    $('zoomWideBtn').textContent = wideTarget.toFixed(1) + 'x';
+    $('zoomWideBtn').classList.toggle('active', Math.abs(currentZoom - wideTarget) < 0.08);
+  }
+}
+
+async function startCamera(specificDeviceId = null){
   stopCamera();
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera not supported');
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-      audio: false
-    });
+
+    // Request native 4:3 resolution (much wider FoV than 16:9 crop!)
+    const videoConstraint = specificDeviceId
+      ? { deviceId: { exact: specificDeviceId }, width: { ideal: 2048 }, height: { ideal: 1536 } }
+      : { facingMode: { ideal: facing }, width: { ideal: 2048 }, height: { ideal: 1536 } };
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+    } catch(_) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } }, audio: false });
+    }
+
     const v = $('cameraVideo');
     v.srcObject = stream;
     await v.play().catch(() => {});
 
-    // Check Torch capability
-    torchOn = false;
-    $('torchBtn').classList.remove('green');
     const track = stream.getVideoTracks()[0];
     const caps = track?.getCapabilities ? track.getCapabilities() : {};
+    const settings = track?.getSettings ? track.getSettings() : {};
+
+    // Torch capability
+    torchOn = false;
+    $('torchBtn').classList.remove('green');
     $('torchBtn').classList.toggle('hidden', !caps.torch);
 
+    // Hardware zoom capability — auto zoom-out to widest comfortable FoV
+    if (caps.zoom && caps.zoom.max > caps.zoom.min){
+      zoomCaps = { min: caps.zoom.min, max: Math.min(caps.zoom.max, 4), step: caps.zoom.step || 0.1 };
+      currentZoom = settings.zoom || zoomCaps.min;
+      const desiredWide = zoomCaps.min < 0.95 ? Math.max(zoomCaps.min, 0.6) : zoomCaps.min;
+      await applyHardwareZoom(desiredWide);
+      updateZoomUi();
+    } else {
+      zoomCaps = null;
+      $('zoomBar').classList.add('hidden');
+    }
+
     showScreen('cameraSection');
+    requestAnimationFrame(updateGuideLayout);
+    discoverRearLenses();
   } catch (e) {
     toast('Camera failed: ' + e.message);
   }
 }
 
 function stopCamera(){
-  if (stream){
-    stream.getTracks().forEach(t => t.stop());
-    stream = null;
-  }
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
   torchOn = false;
+  zoomCaps = null;
   $('torchBtn').classList.remove('green');
   $('torchBtn').classList.add('hidden');
+  $('zoomBar').classList.add('hidden');
   $('cameraVideo').srcObject = null;
 }
 
@@ -838,107 +927,266 @@ $('torchBtn').onclick = async () => {
   }
 };
 
+$('lensBtn').onclick = async () => {
+  if (rearCameras.length < 2) return;
+  activeRearIdx = (activeRearIdx + 1) % rearCameras.length;
+  const cam = rearCameras[activeRearIdx];
+  toast(`Lens ${activeRearIdx + 1}/${rearCameras.length}`);
+  await startCamera(cam.deviceId);
+};
+
+$('zoomWideBtn').onclick = () => {
+  if (!zoomCaps) return;
+  const wideTarget = Math.max(zoomCaps.min, 0.6);
+  applyHardwareZoom(Math.abs(currentZoom - wideTarget) < 0.08 ? 1.0 : wideTarget);
+};
+$('zoomOutBtn').onclick = () => {
+  if (!zoomCaps) return;
+  applyHardwareZoom(currentZoom - Math.max(0.2, zoomCaps.step));
+};
+$('zoomInBtn').onclick = () => {
+  if (!zoomCaps) return;
+  applyHardwareZoom(currentZoom + Math.max(0.2, zoomCaps.step));
+};
+
 /* ============================================================
-   CAPTURE (Fixed Green Guide Frame)
+   EXACT GUIDE FRAME POSITIONING (No CSS Zoom-Crop)
    ============================================================ */
-function grabFrame(){
+function getVideoDisplayBox(){
+  const v = $('cameraVideo');
+  const stage = $('camStage');
+  const sRect = stage.getBoundingClientRect();
+  const vw = v.videoWidth || 1200;
+  const vh = v.videoHeight || 1600;
+  const scale = Math.min(sRect.width / vw, sRect.height / vh);
+  const drawW = vw * scale;
+  const drawH = vh * scale;
+  const offX = (sRect.width - drawW) / 2;
+  const offY = (sRect.height - drawH) / 2;
+  return { vw, vh, scale, drawW, drawH, offX, offY };
+}
+
+function updateGuideLayout(){
+  if ($('cameraSection').classList.contains('hidden')) return;
+  const box = getVideoDisplayBox();
+  if (!box.drawW || !box.drawH) return;
+
+  // Use 92% of the uncropped video area so user can hold phone closer
+  const isLandscape = box.drawW > box.drawH;
+  const ratio = isLandscape ? (297 / 210) : (210 / 297);
+  const maxW = box.drawW * 0.92;
+  const maxH = box.drawH * 0.90;
+
+  let gw = maxW, gh = gw / ratio;
+  if (gh > maxH){ gh = maxH; gw = gh * ratio; }
+
+  const gx = box.offX + (box.drawW - gw) / 2;
+  const gy = box.offY + (box.drawH - gh) / 2;
+
+  const guide = $('guideFrame');
+  guide.style.left = Math.round(gx) + 'px';
+  guide.style.top = Math.round(gy) + 'px';
+  guide.style.width = Math.round(gw) + 'px';
+  guide.style.height = Math.round(gh) + 'px';
+}
+
+$('cameraVideo').addEventListener('loadedmetadata', updateGuideLayout);
+$('cameraVideo').addEventListener('resize', updateGuideLayout);
+window.addEventListener('resize', updateGuideLayout);
+
+function getGuideCornersInCanvas(canvasW, canvasH){
+  const box = getVideoDisplayBox();
+  const stageRect = $('camStage').getBoundingClientRect();
+  const gRect = $('guideFrame').getBoundingClientRect();
+
+  const gx = gRect.left - stageRect.left;
+  const gy = gRect.top - stageRect.top;
+  const vx1 = clamp((gx - box.offX) / box.scale, 0, box.vw);
+  const vy1 = clamp((gy - box.offY) / box.scale, 0, box.vh);
+  const vx2 = clamp((gx + gRect.width - box.offX) / box.scale, 0, box.vw);
+  const vy2 = clamp((gy + gRect.height - box.offY) / box.scale, 0, box.vh);
+
+  const sx = canvasW / box.vw;
+  const sy = canvasH / box.vh;
+  return [
+    { x: vx1 * sx, y: vy1 * sy },
+    { x: vx2 * sx, y: vy1 * sy },
+    { x: vx2 * sx, y: vy2 * sy },
+    { x: vx1 * sx, y: vy2 * sy }
+  ];
+}
+
+/* ============================================================
+   CAPTURE (Single Mode vs Batch Mode)
+   ============================================================ */
+function grabFrameCanvas(){
   const v = $('cameraVideo');
   if (!v.videoWidth) return null;
+  const scale = Math.min(1, 2000 / Math.max(v.videoWidth, v.videoHeight));
   const c = document.createElement('canvas');
-  c.width = v.videoWidth; c.height = v.videoHeight;
-  c.getContext('2d').drawImage(v, 0, 0);
+  c.width = Math.max(1, Math.round(v.videoWidth * scale));
+  c.height = Math.max(1, Math.round(v.videoHeight * scale));
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
   return c;
 }
 
-function getGuideRectInVideo(){
-  const v = $('cameraVideo');
-  const guide = document.querySelector('.guide-frame');
-  const vRect = v.getBoundingClientRect();
-  const gRect = guide.getBoundingClientRect();
-  const vw = v.videoWidth, vh = v.videoHeight;
-  const dispW = vRect.width, dispH = vRect.height;
-
-  const scale = Math.max(dispW / vw, dispH / vh);
-  const offX = (dispW - vw * scale) / 2;
-  const offY = (dispH - vh * scale) / 2;
-
-  const gx = gRect.left - vRect.left;
-  const gy = gRect.top - vRect.top;
-  const vx1 = clamp((gx - offX) / scale, 0, vw);
-  const vy1 = clamp((gy - offY) / scale, 0, vh);
-  const vx2 = clamp((gx + gRect.width - offX) / scale, 0, vw);
-  const vy2 = clamp((gy + gRect.height - offY) / scale, 0, vh);
-
-  return { x: vx1, y: vy1, w: vx2 - vx1, h: vy2 - vy1 };
-}
-
-async function manualCapture(){
-  flash();
-  const frame = grabFrame();
+async function handleCapture(){
+  const frame = grabFrameCanvas();
   if (!frame){ toast('Camera not ready'); return; }
+  flash();
+  if (navigator.vibrate) try { navigator.vibrate(25); } catch(_) {}
 
-  const g = getGuideRectInVideo();
-  const padX = g.w * 0.14, padY = g.h * 0.12;
-  const x1 = clamp(g.x - padX, 0, frame.width);
-  const y1 = clamp(g.y - padY, 0, frame.height);
-  const x2 = clamp(g.x + g.w + padX, 0, frame.width);
-  const y2 = clamp(g.y + g.h + padY, 0, frame.height);
+  const corners = getGuideCornersInCanvas(frame.width, frame.height);
 
-  const sub = document.createElement('canvas');
-  sub.width = Math.max(1, Math.round(x2 - x1));
-  sub.height = Math.max(1, Math.round(y2 - y1));
-  sub.getContext('2d').drawImage(frame, x1, y1, sub.width, sub.height, 0, 0, sub.width, sub.height);
-
-  const defaultC = [
-    { x: g.x - x1,       y: g.y - y1       },
-    { x: g.x + g.w - x1, y: g.y - y1       },
-    { x: g.x + g.w - x1, y: g.y + g.h - y1 },
-    { x: g.x - x1,       y: g.y + g.h - y1 }
-  ];
-
-  cropContext = 'new';
-  cropEditIndex = -1;
-  openCropScreen(sub, defaultC, 'Drag green corners to adjust');
+  if (scanMode === 'batch'){
+    // Save full frame + guide corners into batch queue without interrupting camera
+    batchQueue.push({
+      rawDataUrl: frame.toDataURL('image/jpeg', 0.88),
+      corners
+    });
+    updateBatchUi();
+    toast(`Captured ${batchQueue.length} — keep scanning`);
+  } else {
+    // Single mode: immediately open crop screen
+    cropContext = 'single';
+    cropEditIndex = -1;
+    openCropScreen(frame, corners, 'Drag green corners to adjust');
+  }
 }
 
 /* ============================================================
-   GALLERY MULTI-IMAGE QUEUE
+   BATCH REVIEW FLOW (Crop all at the end + Single Mode Picker)
+   ============================================================ */
+async function startBatchReview(){
+  if (!batchQueue.length) return;
+  stopCamera();
+  batchReviewTotal = batchQueue.length;
+  batchReviewIndex = 0;
+  batchCropped = [];
+  await openNextBatchCrop();
+}
+
+async function openNextBatchCrop(){
+  if (batchQueue.length === 0){
+    if (batchCropped.length === 0){
+      updateBatchUi();
+      showScreen('cameraSection');
+      await startCamera();
+      return;
+    }
+    // Ask Enhance Mode ONCE for the entire batch
+    pendingBatchFinish = true;
+    pendingSinglePage = null;
+    modePickerIndex = -1;
+    $('enhanceTitle').textContent = `Enhance All ${batchCropped.length} Page${batchCropped.length > 1 ? 's' : ''}`;
+    $('enhanceSub').textContent = 'Applied to all scanned batch pages at once';
+    $('enhanceModal').classList.remove('hidden');
+    return;
+  }
+
+  currentBatchItem = batchQueue.shift();
+  batchReviewIndex++;
+  showBusy(`Loading page ${batchReviewIndex}/${batchReviewTotal}…`);
+  try {
+    const img = await loadImageFromUrl(currentBatchItem.rawDataUrl);
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    hideBusy();
+    cropContext = 'batch';
+    cropEditIndex = -1;
+    const hint = `Batch Crop ${batchReviewIndex} / ${batchReviewTotal}`;
+    openCropScreen(c, currentBatchItem.corners, hint);
+  } catch(_) {
+    hideBusy();
+    toast('Skipped unreadable image');
+    await openNextBatchCrop();
+  }
+}
+
+$('batchReviewBtn').onclick = startBatchReview;
+
+$('batchAutoCropBtn').onclick = async () => {
+  if (cropContext !== 'batch' || !cropImage) return;
+  const remaining = 1 + batchQueue.length;
+  showBusy(`Auto-cropping 1 / ${remaining}…`);
+  try {
+    // 1) Warp current page using current corners on screen
+    const firstWarp = await Processor.warp(cropImage, cropCorners, 2200);
+    batchCropped.push({
+      rawDataUrl: currentBatchItem.rawDataUrl,
+      corners: cropCorners.map(pt => ({ x: pt.x, y: pt.y })),
+      warpedDataUrl: firstWarp.toDataURL('image/jpeg', 0.88)
+    });
+
+    // 2) Warp all remaining queued pages using their guide corners
+    let done = 1;
+    while (batchQueue.length > 0){
+      const item = batchQueue.shift();
+      done++;
+      showBusy(`Auto-cropping ${done} / ${remaining}…`);
+      const img = await loadImageFromUrl(item.rawDataUrl);
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const warped = await Processor.warp(c, item.corners, 2200);
+      batchCropped.push({
+        rawDataUrl: item.rawDataUrl,
+        corners: item.corners,
+        warpedDataUrl: warped.toDataURL('image/jpeg', 0.88)
+      });
+    }
+    hideBusy();
+    updateBatchUi();
+    await openNextBatchCrop();
+  } catch(e){
+    hideBusy();
+    toast('Auto-crop error: ' + e.message);
+  }
+};
+
+/* ============================================================
+   GALLERY IMPORT (Single or Multi-image into Batch Review)
    ============================================================ */
 $('galleryBtn').onclick = () => $('galleryInput').click();
 $('galleryInput').addEventListener('change', async e => {
   const files = [...e.target.files].filter(f => f.type.startsWith('image/'));
   e.target.value = '';
   if (!files.length) return;
-  galleryQueue = files;
-  galleryTotal = files.length;
-  await processNextGalleryItem();
-});
 
-async function processNextGalleryItem(){
-  while (galleryQueue.length > 0){
-    const file = galleryQueue.shift();
-    const index = galleryTotal - galleryQueue.length;
-    showBusy(`Loading image ${index}/${galleryTotal}…`);
+  if (files.length === 1){
+    showBusy('Loading image…');
     try {
-      const img = await loadImageFile(file);
+      const img = await loadImageFile(files[0]);
       const c = fitCanvas(img, 2000);
       hideBusy();
-      cropContext = 'gallery';
+      cropContext = 'single';
       cropEditIndex = -1;
-      const hint = galleryTotal > 1
-        ? `Image ${index} of ${galleryTotal} — Drag corners`
-        : 'Drag green corners to adjust';
-      openCropScreen(c, defaultCorners(c.width, c.height), hint);
-      return;
+      openCropScreen(c, defaultCorners(c.width, c.height), 'Drag green corners to adjust');
     } catch(err){
       hideBusy();
-      toast('Skipped invalid image');
+      toast('Image error: ' + err.message);
     }
+    return;
   }
-  galleryTotal = 0;
-  showScreen('cameraSection');
-  await startCamera();
-}
+
+  // Multiple gallery files -> load into Batch Review queue
+  showBusy(`Preparing ${files.length} images…`);
+  for (let i = 0; i < files.length; i++){
+    try {
+      showBusy(`Loading image ${i + 1} / ${files.length}…`);
+      const img = await loadImageFile(files[i]);
+      const c = fitCanvas(img, 2000);
+      batchQueue.push({
+        rawDataUrl: c.toDataURL('image/jpeg', 0.88),
+        corners: defaultCorners(c.width, c.height)
+      });
+    } catch(_) {}
+  }
+  hideBusy();
+  updateBatchUi();
+  if (batchQueue.length > 0) await startBatchReview();
+});
 
 /* ============================================================
    CROP SCREEN + MAGNIFIER LOUPE
@@ -950,10 +1198,25 @@ function openCropScreen(frameCanvas, corners, hintText){
   cropCtx = cropCanvas.getContext('2d');
   $('cropHint').textContent = hintText || 'Drag green corners to adjust';
 
+  // Update buttons based on Single / Batch / Edit context
+  const isBatch = cropContext === 'batch';
+  $('cropCancelBtn').textContent = isBatch ? '✕ Skip' : '✕ Cancel';
+  $('cropApplyBtn').textContent = isBatch
+    ? (batchQueue.length > 0 ? '✓ Next →' : '✓ Finish')
+    : '✓ Apply';
+
+  const autoBtn = $('batchAutoCropBtn');
+  if (isBatch && batchQueue.length > 0){
+    autoBtn.textContent = `⚡ Auto-Crop All Remaining (${batchQueue.length + 1})`;
+    autoBtn.classList.remove('hidden');
+  } else {
+    autoBtn.classList.add('hidden');
+  }
+
   showScreen('cropSection');
   const wrap = cropCanvas.parentElement;
   const vw = wrap.clientWidth || window.innerWidth;
-  const vh = wrap.clientHeight || (window.innerHeight - 76);
+  const vh = wrap.clientHeight || (window.innerHeight - 90);
   const scale = Math.min(vw / frameCanvas.width, vh / frameCanvas.height);
 
   cropCanvas.width = frameCanvas.width;
@@ -968,7 +1231,7 @@ function openCropScreen(frameCanvas, corners, hintText){
 }
 
 function defaultCorners(w, h){
-  const px = w * 0.06, py = h * 0.06;
+  const px = w * 0.05, py = h * 0.05;
   return [{x:px,y:py},{x:w-px,y:py},{x:w-px,y:h-py},{x:px,y:h-py}];
 }
 
@@ -977,7 +1240,6 @@ function drawCrop(){
   cropCtx.clearRect(0, 0, w, h);
   cropCtx.drawImage(cropImage, 0, 0);
 
-  // Dim outside quad
   cropCtx.save();
   cropCtx.fillStyle = 'rgba(0,0,0,0.52)';
   cropCtx.fillRect(0, 0, w, h);
@@ -988,7 +1250,6 @@ function drawCrop(){
   cropCtx.fill();
   cropCtx.restore();
 
-  // Quad outline
   cropCtx.strokeStyle = '#10b981';
   cropCtx.lineWidth = 3.5 / cropDisplayScale;
   cropCtx.beginPath();
@@ -996,7 +1257,6 @@ function drawCrop(){
   cropCtx.closePath();
   cropCtx.stroke();
 
-  // Corner handles
   const r = 14 / cropDisplayScale;
   cropCorners.forEach((p, idx) => {
     cropCtx.beginPath();
@@ -1008,11 +1268,11 @@ function drawCrop(){
     cropCtx.stroke();
   });
 
-  // Magnifier Loupe while dragging
+  // Magnifier Loupe while dragging corner
   if (cropDragIdx >= 0){
     const p = cropCorners[cropDragIdx];
-    const loupeR = 56 / cropDisplayScale;
-    const margin = 16 / cropDisplayScale;
+    const loupeR = 54 / cropDisplayScale;
+    const margin = 14 / cropDisplayScale;
     const topOffset = 44 / cropDisplayScale;
     const placeRight = p.x < w * 0.5;
     const lx = placeRight ? w - loupeR - margin : loupeR + margin;
@@ -1023,24 +1283,19 @@ function drawCrop(){
     cropCtx.beginPath();
     cropCtx.arc(lx, ly, loupeR, 0, Math.PI * 2);
     cropCtx.clip();
-
     cropCtx.fillStyle = '#070d17';
     cropCtx.fillRect(lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2);
-
     cropCtx.drawImage(
       cropImage,
       p.x - loupeR / zoom, p.y - loupeR / zoom, (loupeR * 2) / zoom, (loupeR * 2) / zoom,
       lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2
     );
-
-    // Crosshair inside loupe
     cropCtx.strokeStyle = '#10b981';
     cropCtx.lineWidth = 1.6 / cropDisplayScale;
     cropCtx.beginPath();
     cropCtx.moveTo(lx - loupeR * 0.45, ly); cropCtx.lineTo(lx + loupeR * 0.45, ly);
     cropCtx.moveTo(lx, ly - loupeR * 0.45); cropCtx.lineTo(lx, ly + loupeR * 0.45);
     cropCtx.stroke();
-
     cropCtx.beginPath();
     cropCtx.arc(lx, ly, 4 / cropDisplayScale, 0, Math.PI * 2);
     cropCtx.strokeStyle = '#fff';
@@ -1048,7 +1303,6 @@ function drawCrop(){
     cropCtx.stroke();
     cropCtx.restore();
 
-    // Loupe outer ring
     cropCtx.beginPath();
     cropCtx.arc(lx, ly, loupeR, 0, Math.PI * 2);
     cropCtx.strokeStyle = '#10b981';
@@ -1085,18 +1339,11 @@ $('cropCanvas').addEventListener('pointerdown', e => {
 $('cropCanvas').addEventListener('pointermove', e => {
   if (cropDragIdx < 0) return;
   const p = cropPointerPos(e);
-  cropCorners[cropDragIdx] = {
-    x: clamp(p.x, 0, cropCanvas.width),
-    y: clamp(p.y, 0, cropCanvas.height)
-  };
+  cropCorners[cropDragIdx] = { x: clamp(p.x, 0, cropCanvas.width), y: clamp(p.y, 0, cropCanvas.height) };
   drawCrop();
 });
 
-const endCropDrag = () => {
-  if (cropDragIdx < 0) return;
-  cropDragIdx = -1;
-  drawCrop();
-};
+const endCropDrag = () => { if (cropDragIdx >= 0){ cropDragIdx = -1; drawCrop(); } };
 $('cropCanvas').addEventListener('pointerup', endCropDrag);
 $('cropCanvas').addEventListener('pointercancel', endCropDrag);
 
@@ -1104,11 +1351,11 @@ $('cropCancelBtn').onclick = async () => {
   if (cropContext === 'edit'){
     renderPages();
     showScreen('pagesSection');
-  } else if (cropContext === 'gallery' && galleryQueue.length > 0){
-    toast('Skipped image');
-    await processNextGalleryItem();
+  } else if (cropContext === 'batch'){
+    toast('Skipped page');
+    updateBatchUi();
+    await openNextBatchCrop();
   } else {
-    galleryQueue = []; galleryTotal = 0;
     showScreen('cameraSection');
     await startCamera();
   }
@@ -1137,14 +1384,27 @@ $('cropApplyBtn').onclick = async () => {
       renderPages();
       showScreen('pagesSection');
       toast('Page crop updated');
-    } else {
+    } else if (cropContext === 'batch'){
+      batchCropped.push({
+        rawDataUrl: currentBatchItem.rawDataUrl,
+        corners: cropCorners.map(pt => ({ x: pt.x, y: pt.y })),
+        warpedDataUrl: warped.toDataURL('image/jpeg', 0.88)
+      });
       hideBusy();
-      pendingNewPage = {
+      updateBatchUi();
+      await openNextBatchCrop();
+    } else {
+      // Single mode -> show Enhance Mode modal
+      hideBusy();
+      pendingSinglePage = {
         rawCanvas: cropImage,
         corners: cropCorners.map(pt => ({ x: pt.x, y: pt.y })),
         warpedCanvas: warped
       };
+      pendingBatchFinish = false;
       modePickerIndex = -1;
+      $('enhanceTitle').textContent = 'Enhance Page';
+      $('enhanceSub').textContent = 'Removes shadows & sharpens text';
       $('enhanceModal').classList.remove('hidden');
     }
   } catch(err){
@@ -1154,7 +1414,7 @@ $('cropApplyBtn').onclick = async () => {
 };
 
 /* ============================================================
-   ENHANCE MODAL (New Capture & Existing Page Mode Switch)
+   ENHANCE MODAL (Single, Batch All, or Existing Page Mode)
    ============================================================ */
 document.querySelectorAll('[data-enh]').forEach(btn => {
   btn.onclick = async () => {
@@ -1173,23 +1433,60 @@ document.querySelectorAll('[data-enh]').forEach(btn => {
         const c = fitCanvas(img, 2200);
         const enhanced = await Processor.enhance(c, mode);
         p.dataUrl = enhanced.toDataURL('image/jpeg', 0.90);
-        p.mode = mode;
-        p.w = enhanced.width; p.h = enhanced.height;
+        p.mode = mode; p.w = enhanced.width; p.h = enhanced.height;
         await DB.savePage(p);
         hideBusy();
         renderPages();
         toast('Mode: ' + modeLabel(mode));
+      } catch(e){ hideBusy(); toast('Enhance failed: ' + e.message); }
+      return;
+    }
+
+    // Case 2: Batch finish — apply chosen mode to ALL cropped batch pages
+    if (pendingBatchFinish){
+      pendingBatchFinish = false;
+      const list = batchCropped;
+      batchCropped = [];
+      const firstNewIdx = pages.length;
+      try {
+        for (let i = 0; i < list.length; i++){
+          showBusy(`Enhancing ${i + 1} / ${list.length}…`);
+          const item = list[i];
+          const img = await loadImageFromUrl(item.warpedDataUrl);
+          const c = fitCanvas(img, 2200);
+          const enhanced = await Processor.enhance(c, mode);
+          const page = {
+            id: Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+            dataUrl: enhanced.toDataURL('image/jpeg', 0.90),
+            warpedDataUrl: item.warpedDataUrl,
+            rawDataUrl: item.rawDataUrl,
+            corners: item.corners,
+            rotation: 0,
+            w: enhanced.width, h: enhanced.height,
+            mode
+          };
+          pages.push(page);
+          await DB.savePage(page);
+        }
+        await DB.saveOrder(pages.map(x => x.id));
+        hideBusy();
+        updateCamCount();
+        updateBatchUi();
+        currentPage = firstNewIdx;
+        renderPages();
+        showScreen('pagesSection');
+        toast(`Saved ${list.length} pages (${modeLabel(mode)})`);
       } catch(e){
         hideBusy();
-        toast('Enhance failed: ' + e.message);
+        toast('Batch enhance failed: ' + e.message);
       }
       return;
     }
 
-    // Case 2: Newly scanned / gallery image
-    if (!pendingNewPage) return;
-    const { rawCanvas, corners, warpedCanvas } = pendingNewPage;
-    pendingNewPage = null;
+    // Case 3: Single mode capture
+    if (!pendingSinglePage) return;
+    const { rawCanvas, corners, warpedCanvas } = pendingSinglePage;
+    pendingSinglePage = null;
 
     showBusy('Enhancing…');
     try {
@@ -1201,8 +1498,7 @@ document.querySelectorAll('[data-enh]').forEach(btn => {
         rawDataUrl: rawCanvas.toDataURL('image/jpeg', 0.85),
         corners,
         rotation: 0,
-        w: enhanced.width,
-        h: enhanced.height,
+        w: enhanced.width, h: enhanced.height,
         mode
       };
       pages.push(page);
@@ -1211,15 +1507,9 @@ document.querySelectorAll('[data-enh]').forEach(btn => {
       await DB.saveOrder(pages.map(x => x.id));
       hideBusy();
       updateCamCount();
-
-      if (galleryQueue.length > 0){
-        await processNextGalleryItem();
-      } else {
-        galleryTotal = 0;
-        toast(`Saved page ${pages.length}`);
-        showScreen('cameraSection');
-        await startCamera();
-      }
+      toast(`Saved page ${pages.length}`);
+      showScreen('cameraSection');
+      await startCamera();
     } catch(e){
       hideBusy();
       toast('Enhance failed: ' + e.message);
@@ -1227,24 +1517,29 @@ document.querySelectorAll('[data-enh]').forEach(btn => {
   };
 });
 
-$('enhCancelBtn').onclick = () => {
+$('enhCancelBtn').onclick = async () => {
+  if (pendingBatchFinish){
+    if (!confirm(`Discard these ${batchCropped.length} scanned pages?`)) return;
+    pendingBatchFinish = false;
+    batchCropped = [];
+    $('enhanceModal').classList.add('hidden');
+    updateBatchUi();
+    showScreen('cameraSection');
+    await startCamera();
+    return;
+  }
   $('enhanceModal').classList.add('hidden');
   modePickerIndex = -1;
-  pendingNewPage = null;
+  pendingSinglePage = null;
 };
-$('enhanceModal').addEventListener('click', e => {
-  if (e.target === $('enhanceModal')) $('enhCancelBtn').click();
-});
 
 /* ============================================================
-   PAGE VIEWER (Swipe, Rotate, Reorder, Edit, Mode, Delete)
+   PAGE VIEWER
    ============================================================ */
 function renderPages(){
-  const track = $('pageTrack');
-  const dots = $('pageDots');
+  const track = $('pageTrack'), dots = $('pageDots');
   $('pageTotal').textContent = pages.length;
-  track.innerHTML = '';
-  dots.innerHTML = '';
+  track.innerHTML = ''; dots.innerHTML = '';
 
   if (pages.length === 0){
     track.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#64748b">No pages scanned yet</div>';
@@ -1288,8 +1583,7 @@ function renderPages(){
       if (removed) await DB.deletePage(removed.id);
       await DB.saveOrder(pages.map(x => x.id));
       if (currentPage >= pages.length) currentPage = Math.max(0, pages.length - 1);
-      renderPages();
-      updateCamCount();
+      renderPages(); updateCamCount();
     };
   });
 
@@ -1300,7 +1594,10 @@ function renderPages(){
   track.querySelectorAll('[data-mode]').forEach(b => {
     b.onclick = () => {
       modePickerIndex = +b.dataset.mode;
-      pendingNewPage = null;
+      pendingSinglePage = null;
+      pendingBatchFinish = false;
+      $('enhanceTitle').textContent = `Enhance Page ${modePickerIndex + 1}`;
+      $('enhanceSub').textContent = 'Choose a filter for this page';
       $('enhanceModal').classList.remove('hidden');
     };
   });
@@ -1337,25 +1634,16 @@ function bindSwipe(){
   viewer._swipeBound = true;
   viewer.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('button')) return;
-    swipeStartX = e.touches[0].clientX;
-    swipeStartY = e.touches[0].clientY;
-    swiping = true;
+    swipeStartX = e.touches[0].clientX; swipeStartY = e.touches[0].clientY; swiping = true;
   }, { passive: true });
   viewer.addEventListener('touchend', e => {
-    if (!swiping) return;
-    swiping = false;
+    if (!swiping) return; swiping = false;
     const dx = e.changedTouches[0].clientX - swipeStartX;
     const dy = e.changedTouches[0].clientY - swipeStartY;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){
-      goToPage(dx < 0 ? currentPage + 1 : currentPage - 1);
-    }
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) goToPage(dx < 0 ? currentPage + 1 : currentPage - 1);
   }, { passive: true });
-
   let mx = 0, md = false;
-  viewer.addEventListener('mousedown', e => {
-    if (e.target.closest('button')) return;
-    md = true; mx = e.clientX;
-  });
+  viewer.addEventListener('mousedown', e => { if (!e.target.closest('button')){ md = true; mx = e.clientX; } });
   viewer.addEventListener('mouseup', e => {
     if (!md) return; md = false;
     const dx = e.clientX - mx;
@@ -1364,7 +1652,7 @@ function bindSwipe(){
 }
 
 /* ============================================================
-   EDIT (RE-CROP FROM UNCROPPED ORIGINAL) & ROTATE
+   EDIT & ROTATE
    ============================================================ */
 async function startEditingPage(i){
   const p = pages[i];
@@ -1383,10 +1671,7 @@ async function startEditingPage(i){
       ? p.corners
       : defaultCorners(c.width, c.height);
     openCropScreen(c, corners, 'Adjust original crop corners');
-  } catch(e){
-    hideBusy();
-    toast('Could not open page for editing');
-  }
+  } catch(_) { hideBusy(); toast('Could not open page'); }
 }
 
 async function rotatePage(i){
@@ -1407,14 +1692,11 @@ async function rotatePage(i){
     await DB.savePage(p);
     hideBusy();
     renderPages();
-  } catch(e){
-    hideBusy();
-    toast('Rotate failed');
-  }
+  } catch(_) { hideBusy(); toast('Rotate failed'); }
 }
 
 /* ============================================================
-   PDF EXPORT (Custom Filename + Quality Compression + Share)
+   PDF EXPORT
    ============================================================ */
 $('qualitySeg').querySelectorAll('button').forEach(btn => {
   btn.onclick = () => {
@@ -1438,23 +1720,18 @@ function getSafeFilename(){
 }
 
 async function buildPdfBlob(){
-  if (!pages.length) return null;
-  if (!window.jspdf){ toast('PDF library not loaded'); return null; }
+  if (!pages.length || !window.jspdf) return null;
   const { jsPDF } = window.jspdf;
   const preset = QUALITY_PRESETS[pdfQuality] || QUALITY_PRESETS.medium;
-
   let pdf = null;
   for (let i = 0; i < pages.length; i++){
     const img = await loadImageFromUrl(pages[i].dataUrl);
     const c = fitCanvas(img, preset.maxDim);
     const jpegData = c.toDataURL('image/jpeg', preset.jpeg);
-
     const orient = c.width >= c.height ? 'l' : 'p';
-    const pw = orient === 'p' ? 210 : 297;
-    const ph = orient === 'p' ? 297 : 210;
+    const pw = orient === 'p' ? 210 : 297, ph = orient === 'p' ? 297 : 210;
     if (!pdf) pdf = new jsPDF({ orientation: orient, unit: 'mm', format: 'a4', compress: true });
     else pdf.addPage('a4', orient);
-
     const margin = 5;
     const ratio = Math.min((pw - 2 * margin) / c.width, (ph - 2 * margin) / c.height);
     const w = c.width * ratio, h = c.height * ratio;
@@ -1481,10 +1758,7 @@ $('exDownload').onclick = async () => {
     const filename = getSafeFilename();
     triggerDownload(blob, filename);
     toast(`Saved ${filename} (${(blob.size / 1024).toFixed(0)} KB)`);
-  } catch(e){
-    hideBusy();
-    toast('PDF error: ' + e.message);
-  }
+  } catch(e){ hideBusy(); toast('PDF error: ' + e.message); }
 };
 
 $('exWhatsapp').onclick = async () => {
@@ -1497,36 +1771,21 @@ $('exWhatsapp').onclick = async () => {
     const filename = getSafeFilename();
     const file = new File([blob], filename, { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })){
-      try {
-        await navigator.share({ files: [file], title: filename });
-        return;
-      } catch(err){
-        if (err.name === 'AbortError') return;
-      }
+      try { await navigator.share({ files: [file], title: filename }); return; }
+      catch(err){ if (err.name === 'AbortError') return; }
     }
     triggerDownload(blob, filename);
     toast('PDF downloaded — attach it in WhatsApp');
     setTimeout(() => window.open('https://wa.me/', '_blank'), 600);
-  } catch(e){
-    hideBusy();
-    toast('Share error: ' + e.message);
-  }
+  } catch(e){ hideBusy(); toast('Share error: ' + e.message); }
 };
 
 $('exCancel').onclick = () => $('exportModal').classList.add('hidden');
-$('exportModal').addEventListener('click', e => {
-  if (e.target === $('exportModal')) $('exportModal').classList.add('hidden');
-});
+$('exportModal').addEventListener('click', e => { if (e.target === $('exportModal')) $('exportModal').classList.add('hidden'); });
 
 /* ============================================================
-   CAMERA & NAVIGATION BUTTONS
+   CAMERA NAVIGATION BUTTONS
    ============================================================ */
-$('closeCamBtn').onclick = () => {
-  stopCamera();
-  renderPages();
-  showScreen('pagesSection');
-};
-
 $('switchCamBtn').onclick = async () => {
   facing = facing === 'environment' ? 'user' : 'environment';
   stopCamera();
@@ -1534,9 +1793,13 @@ $('switchCamBtn').onclick = async () => {
   startCamera();
 };
 
-$('captureBtn').onclick = manualCapture;
+$('captureBtn').onclick = handleCapture;
 
 $('pagesBtn').onclick = () => {
+  if (batchQueue.length > 0 && confirm(`You have ${batchQueue.length} uncropped batch photo(s). Review & crop them now?`)){
+    startBatchReview();
+    return;
+  }
   stopCamera();
   renderPages();
   showScreen('pagesSection');
@@ -1550,8 +1813,7 @@ $('backToCamBtn').onclick = async () => {
 $('clearAllBtn').onclick = async () => {
   if (!pages.length) return;
   if (confirm(`Remove all ${pages.length} pages?`)){
-    pages = [];
-    currentPage = 0;
+    pages = []; currentPage = 0;
     await DB.clearAll();
     updateCamCount();
     renderPages();
@@ -1561,21 +1823,18 @@ $('clearAllBtn').onclick = async () => {
 };
 
 function updateCamCount(){
-  const n = pages.length;
-  $('camCount').textContent = n;
-  $('camCount').classList.toggle('hidden', n === 0);
-  $('closeCamBtn').classList.toggle('hidden', n === 0);
-  $('pagesBtnCount').textContent = n;
+  $('pagesBtnCount').textContent = pages.length;
 }
 
 /* ============================================================
-   BOOT — Restore Auto-Saved Pages + Start Camera
+   BOOT
    ============================================================ */
 window.addEventListener('beforeunload', () => stopCamera());
 
 (async function boot(){
   pages = await DB.loadAll();
   updateCamCount();
+  setScanMode('single');
   if (pages.length > 0){
     toast(`Restored ${pages.length} saved page${pages.length > 1 ? 's' : ''}`);
   }
