@@ -2,77 +2,111 @@
 <html lang="hi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simple Doc Scanner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Pocket Scanner</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
-        body { background-color: #111827; color: #f3f4f6; font-family: sans-serif; }
-        canvas { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; touch-action: manipulation; }
+        .canvas-box { position: relative; width: 100%; display: flex; justify-content: center; touch-action: none; }
+        canvas { max-width: 100%; max-height: 62vh; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.6); }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center p-4">
+<body class="min-h-screen flex flex-col items-center p-3 pb-10">
 
-    <header class="w-full max-w-md flex justify-between items-center py-3 border-b border-gray-700 mb-4">
-        <h1 class="text-xl font-bold text-emerald-400">📄 Pocket Scanner</h1>
-        <span id="pageCount" class="text-xs bg-gray-800 px-3 py-1 rounded-full text-gray-300">Pages: 0</span>
+    <header class="w-full max-w-md flex justify-between items-center py-2.5 px-1 border-b border-slate-800 mb-3">
+        <h1 class="text-lg font-bold text-emerald-400 flex items-center gap-1.5">📄 Pro Scanner</h1>
+        <span id="pageCount" class="text-xs font-semibold bg-slate-800 border border-slate-700 px-3 py-1 rounded-full text-emerald-300">Pages: 0</span>
     </header>
 
-    <!-- कैमरा और फाइल इनपुट -->
-    <main class="w-full max-w-md flex flex-col items-center gap-4">
+    <main class="w-full max-w-md flex flex-col items-center gap-3">
         
-        <div class="w-full flex gap-2">
-            <label class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 px-4 rounded-xl text-center cursor-pointer shadow-lg transition">
+        <!-- कैमरा और गैलरी बटन -->
+        <div class="w-full grid grid-cols-2 gap-2.5">
+            <label class="bg-emerald-600 active:bg-emerald-700 text-white font-semibold py-3 px-3 rounded-xl text-center cursor-pointer shadow-md flex items-center justify-center gap-1.5">
                 📷 कैमरा खोलें
                 <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
             </label>
-            <label class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-xl text-center cursor-pointer shadow-lg transition">
-                🖼️ गैलरी
+            <label class="bg-slate-800 active:bg-slate-700 border border-slate-700 text-white font-semibold py-3 px-3 rounded-xl text-center cursor-pointer shadow-md flex items-center justify-center gap-1.5">
+                🖼️ गैलरी से चुनें
                 <input type="file" id="galleryInput" accept="image/*" class="hidden">
             </label>
         </div>
 
-        <!-- प्रीव्यू कैनवास -->
-        <div id="previewContainer" class="w-full hidden flex-col items-center gap-3 bg-gray-800 p-3 rounded-xl">
+        <!-- स्टेप 1: ऑटो-डिटेक्ट और 4-पॉइंट क्रॉप एडिटर -->
+        <div id="cropSection" class="w-full hidden flex-col items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
+            <div class="w-full flex justify-between items-center text-xs text-slate-400">
+                <span>कोनों को खींचकर एडजस्ट करें</span>
+                <button onclick="rotateImage()" class="bg-slate-800 px-2.5 py-1 rounded text-slate-200 border border-slate-700">🔄 Rotate</button>
+            </div>
+            
+            <div class="canvas-box">
+                <canvas id="cropCanvas"></canvas>
+            </div>
+
+            <div class="w-full grid grid-cols-2 gap-2.5">
+                <button onclick="skipCrop()" class="bg-slate-800 text-slate-300 font-semibold py-2.5 rounded-lg border border-slate-700">
+                    पूरा पेज रखें
+                </button>
+                <button onclick="applyPerspectiveCrop()" class="bg-emerald-600 text-white font-bold py-2.5 rounded-lg shadow">
+                    ✂️ क्रॉप और सीधा करें
+                </button>
+            </div>
+        </div>
+
+        <!-- स्टेप 2: फ़िल्टर और सेव प्रीव्यू -->
+        <div id="filterSection" class="w-full hidden flex-col items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
+            <div class="w-full flex justify-between items-center text-xs text-slate-400">
+                <span>फ़िल्टर चुनें</span>
+                <button onclick="backToCrop()" class="text-emerald-400 underline">↩ फिर से क्रॉप करें</button>
+            </div>
+
             <canvas id="docCanvas"></canvas>
 
-            <!-- सिर्फ 2 मोड के बटन -->
-            <div class="w-full grid grid-cols-2 gap-3 mt-2">
-                <button onclick="applyFilter('color')" id="btnColor" class="py-2.5 px-4 rounded-lg font-bold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 transition">
-                    🎨 Color मोड
+            <!-- 3 मोड बटन -->
+            <div class="w-full grid grid-cols-3 gap-2">
+                <button onclick="applyFilter('magic')" id="btnMagic" class="py-2 px-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300">
+                    ✨ Magic Pro
                 </button>
-                <button onclick="applyFilter('bw')" id="btnBW" class="py-2.5 px-4 rounded-lg font-bold border-2 border-gray-600 bg-gray-700 text-gray-300 transition">
-                    ⬛ Black & White
+                <button onclick="applyFilter('color')" id="btnColor" class="py-2 px-1 rounded-lg text-xs font-bold border-2 border-slate-700 bg-slate-800 text-slate-300">
+                    🎨 Color
+                </button>
+                <button onclick="applyFilter('bw')" id="btnBW" class="py-2 px-1 rounded-lg text-xs font-bold border-2 border-slate-700 bg-slate-800 text-slate-300">
+                    ⬛ B&W
                 </button>
             </div>
 
-            <!-- कंट्रास्ट एडजस्टमेंट स्लाइडर -->
-            <div class="w-full flex items-center gap-3 text-xs text-gray-400 mt-1">
+            <!-- कंट्रास्ट स्लाइडर -->
+            <div class="w-full flex items-center gap-2 text-xs text-slate-400 px-1">
                 <span>क्लैरिटी:</span>
-                <input type="range" id="thresholdSlider" min="80" max="200" value="135" class="w-full accent-emerald-500">
+                <input type="range" id="claritySlider" min="90" max="195" value="135" class="w-full accent-emerald-500">
             </div>
 
-            <!-- पेज सेव / डाउनलोड बटन -->
-            <div class="w-full flex gap-2 mt-2">
-                <button onclick="addPageToPdf()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-lg transition">
-                    ➕ PDF में जोड़ें
+            <!-- एक्शन बटन -->
+            <div class="w-full flex gap-2 mt-1">
+                <button id="addPageBtn" onclick="addPageToPdf()" class="flex-1 bg-blue-600 active:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">
+                    ➕ PDF में पेज जोड़ें
                 </button>
-                <button onclick="downloadSingleJpg()" class="bg-gray-700 hover:bg-gray-600 text-white font-semibold py-2.5 px-4 rounded-lg transition">
+                <button onclick="downloadSingleJpg()" class="bg-slate-800 border border-slate-700 text-white font-semibold py-3 px-4 rounded-xl">
                     ⬇️ JPG
                 </button>
             </div>
         </div>
 
-        <!-- सेव किए गए पन्नों की लिस्ट और फाइनल PDF डाउनलोड -->
-        <div id="pdfSection" class="w-full hidden flex-col gap-3 bg-gray-800 p-4 rounded-xl border border-gray-700">
+        <!-- स्टेप 3: जोड़े गए पेजों की लिस्ट और PDF डाउनलोड -->
+        <div id="pdfSection" class="w-full hidden flex-col gap-3 bg-slate-900 border border-emerald-800/50 p-3.5 rounded-xl shadow-lg">
             <div class="flex justify-between items-center">
-                <span class="font-semibold text-sm text-gray-300">तैयार PDF दस्तावेज़</span>
-                <button onclick="clearAllPages()" class="text-xs text-red-400 hover:underline">सब हटाएं</button>
+                <span class="font-bold text-sm text-emerald-400">📑 आपकी PDF फाइल</span>
+                <button onclick="clearAllPages()" class="text-xs text-red-400 px-2 py-1 bg-red-950/40 rounded">सब हटाएं</button>
             </div>
-            <div id="thumbnails" class="flex gap-2 overflow-x-auto py-1"></div>
-            <button onclick="generateFinalPDF()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg transition">
-                📥 पूरी PDF डाउनलोड करें
-            </button>
+            
+            <div id="thumbnails" class="flex gap-2.5 overflow-x-auto py-1"></div>
+            
+            <div class="grid grid-cols-1 gap-2">
+                <button id="downloadPdfBtn" onclick="generateAndDownloadPDF()" class="w-full bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
+                    📥 पूरी PDF डाउनलोड / सेव करें
+                </button>
+            </div>
         </div>
 
     </main>
@@ -80,119 +114,376 @@
     <script>
         const cameraInput = document.getElementById('cameraInput');
         const galleryInput = document.getElementById('galleryInput');
-        const previewContainer = document.getElementById('previewContainer');
-        const canvas = document.getElementById('docCanvas');
-        const ctx = canvas.getContext('2d');
-        const thresholdSlider = document.getElementById('thresholdSlider');
-        
-        let originalImage = null;
-        let currentMode = 'color';
+        const cropSection = document.getElementById('cropSection');
+        const filterSection = document.getElementById('filterSection');
+        const cropCanvas = document.getElementById('cropCanvas');
+        const cropCtx = cropCanvas.getContext('2d');
+        const docCanvas = document.getElementById('docCanvas');
+        const docCtx = docCanvas.getContext('2d');
+        const claritySlider = document.getElementById('claritySlider');
+
+        let rawImg = new Image();
+        let corners = []; // [{x, y}, ...] TL, TR, BR, BL
+        let draggingIdx = -1;
+        let croppedBaseImageData = null;
+        let currentMode = 'magic';
         let scannedPages = [];
 
+        // 1. इमेज लोड करना
         function handleFile(e) {
             const file = e.target.files[0];
             if (!file) return;
+            e.target.value = ''; // रीसेट ताकि वही फाइल दोबारा चुनी जा सके
 
             const reader = new FileReader();
-            reader.onload = function(event) {
-                const img = new Image();
-                img.onload = function() {
-                    // मोबाइल पर तेज़ प्रोसेसिंग के लिए अधिकतम चौड़ाई 1400px रखें
-                    const maxWidth = 1400;
-                    let width = img.width;
-                    let height = img.height;
-                    if (width > maxWidth) {
-                        height = Math.round((height * maxWidth) / width);
-                        width = maxWidth;
-                    }
-                    canvas.width = width;
-                    canvas.height = height;
-                    ctx.drawImage(img, 0, 0, width, height);
-                    originalImage = ctx.getImageData(0, 0, width, height);
-                    
-                    previewContainer.classList.remove('hidden');
-                    previewContainer.classList.add('flex');
-                    applyFilter(currentMode);
+            reader.onload = (ev) => {
+                rawImg = new Image();
+                rawImg.onload = () => {
+                    setupCropper();
                 };
-                img.src = event.target.result;
+                rawImg.src = ev.target.result;
             };
             reader.readAsDataURL(file);
         }
 
         cameraInput.addEventListener('change', handleFile);
         galleryInput.addEventListener('change', handleFile);
-        thresholdSlider.addEventListener('input', () => applyFilter(currentMode));
 
-        function applyFilter(mode) {
-            if (!originalImage) return;
-            currentMode = mode;
-
-            // बटन स्टाइल अपडेट करें
-            const btnColor = document.getElementById('btnColor');
-            const btnBW = document.getElementById('btnBW');
-            if (mode === 'color') {
-                btnColor.className = "py-2.5 px-4 rounded-lg font-bold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 transition";
-                btnBW.className = "py-2.5 px-4 rounded-lg font-bold border-2 border-gray-600 bg-gray-700 text-gray-300 transition";
-            } else {
-                btnBW.className = "py-2.5 px-4 rounded-lg font-bold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 transition";
-                btnColor.className = "py-2.5 px-4 rounded-lg font-bold border-2 border-gray-600 bg-gray-700 text-gray-300 transition";
+        // 2. ऑटो-डिटेक्ट और क्रॉपर सेटअप
+        function setupCropper() {
+            const maxDim = 1200;
+            let w = rawImg.width;
+            let h = rawImg.height;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
             }
 
-            const imgData = new ImageData(
-                new Uint8ClampedArray(originalImage.data),
-                originalImage.width,
-                originalImage.height
-            );
-            const data = imgData.data;
-            const threshold = parseInt(thresholdSlider.value);
+            cropCanvas.width = w;
+            cropCanvas.height = h;
+            cropCtx.drawImage(rawImg, 0, 0, w, h);
 
-            for (let i = 0; i < data.length; i += 4) {
-                let r = data[i];
-                let g = data[i + 1];
-                let b = data[i + 2];
+            // दस्तावेज़ के किनारों का ऑटो-डिटेक्शन
+            corners = autoDetectDocument(cropCtx, w, h);
 
-                if (mode === 'bw') {
-                    // ब्लैक एंड व्हाइट (High Contrast Document Scan)
-                    let gray = 0.299 * r + 0.587 * g + 0.114 * b;
-                    let val = gray > threshold ? 255 : (gray < threshold - 45 ? 0 : gray * 0.7);
-                    data[i] = data[i + 1] = data[i + 2] = val;
-                } else {
-                    // कलर एनहांसमेंट (Brightness + Contrast Boost)
-                    let contrast = 1.25;
-                    let brightness = 15;
-                    data[i] = Math.min(255, Math.max(0, (r - 128) * contrast + 128 + brightness));
-                    data[i + 1] = Math.min(255, Math.max(0, (g - 128) * contrast + 128 + brightness));
-                    data[i + 2] = Math.min(255, Math.max(0, (b - 128) * contrast + 128 + brightness));
+            filterSection.classList.add('hidden');
+            cropSection.classList.remove('hidden');
+            cropSection.classList.add('flex');
+            drawCropUI();
+        }
+
+        function autoDetectDocument(ctx, w, h) {
+            try {
+                const imgData = ctx.getImageData(0, 0, w, h).data;
+                // केंद्र के 20% हिस्से की औसत चमक निकालें (जहाँ कागज़ होता है)
+                let sumR = 0, sumG = 0, sumB = 0, count = 0;
+                const x1 = Math.floor(w * 0.4), x2 = Math.floor(w * 0.6);
+                const y1 = Math.floor(h * 0.4), y2 = Math.floor(h * 0.6);
+                for (let y = y1; y < y2; y += 4) {
+                    for (let x = x1; x < x2; x += 4) {
+                        const i = (y * w + x) * 4;
+                        sumR += imgData[i]; sumG += imgData[i+1]; sumB += imgData[i+2];
+                        count++;
+                    }
+                }
+                const avgR = sumR / count, avgG = sumG / count, avgB = sumB / count;
+
+                const isPaper = (x, y) => {
+                    const i = (y * w + x) * 4;
+                    const diff = Math.abs(imgData[i] - avgR) + Math.abs(imgData[i+1] - avgG) + Math.abs(imgData[i+2] - avgB);
+                    return diff < 95;
+                };
+
+                let minX = Math.floor(w * 0.08), maxX = Math.floor(w * 0.92);
+                let minY = Math.floor(h * 0.08), maxY = Math.floor(h * 0.92);
+
+                // ऊपर, नीचे, बाएं, दाएं से कागज़ की सीमा खोजें
+                for (let y = 10; y < h * 0.45; y += 4) {
+                    if (isPaper(Math.floor(w * 0.5), y)) { minY = Math.max(10, y - 5); break; }
+                }
+                for (let y = h - 10; y > h * 0.55; y -= 4) {
+                    if (isPaper(Math.floor(w * 0.5), y)) { maxY = Math.min(h - 10, y + 5); break; }
+                }
+                for (let x = 10; x < w * 0.45; x += 4) {
+                    if (isPaper(x, Math.floor(h * 0.5))) { minX = Math.max(10, x - 5); break; }
+                }
+                for (let x = w - 10; x > w * 0.55; x -= 4) {
+                    if (isPaper(x, Math.floor(h * 0.5))) { maxX = Math.min(w - 10, x + 5); break; }
+                }
+
+                return [
+                    { x: minX, y: minY },
+                    { x: maxX, y: minY },
+                    { x: maxX, y: maxY },
+                    { x: minX, y: maxY }
+                ];
+            } catch (err) {
+                const padX = Math.round(w * 0.1);
+                const padY = Math.round(h * 0.1);
+                return [
+                    { x: padX, y: padY },
+                    { x: w - padX, y: padY },
+                    { x: w - padX, y: h - padY },
+                    { x: padX, y: h - padY }
+                ];
+            }
+        }
+
+        function drawCropUI() {
+            cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+            cropCtx.drawImage(rawImg, 0, 0, cropCanvas.width, cropCanvas.height);
+
+            // बाहर का हिस्सा हल्का गहरा करें
+            cropCtx.save();
+            cropCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+            cropCtx.beginPath();
+            cropCtx.moveTo(corners[0].x, corners[0].y);
+            corners.forEach(c => cropCtx.lineTo(c.x, c.y));
+            cropCtx.closePath();
+            cropCtx.clip();
+            cropCtx.drawImage(rawImg, 0, 0, cropCanvas.width, cropCanvas.height);
+            cropCtx.restore();
+
+            // हरी बॉर्डर लाइन
+            cropCtx.strokeStyle = '#10b981';
+            cropCtx.lineWidth = Math.max(3, cropCanvas.width * 0.005);
+            cropCtx.beginPath();
+            cropCtx.moveTo(corners[0].x, corners[0].y);
+            corners.forEach(c => cropCtx.lineTo(c.x, c.y));
+            cropCtx.closePath();
+            cropCtx.stroke();
+
+            // चारों कोनों के हैंडल (Circles)
+            const radius = Math.max(14, cropCanvas.width * 0.024);
+            corners.forEach((c) => {
+                cropCtx.beginPath();
+                cropCtx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+                cropCtx.fillStyle = 'rgba(16, 185, 129, 0.85)';
+                cropCtx.fill();
+                cropCtx.lineWidth = 3;
+                cropCtx.strokeStyle = '#ffffff';
+                cropCtx.stroke();
+            });
+        }
+
+        // टच और माउस से कोने खींचना
+        function getCanvasPos(e) {
+            const rect = cropCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * (cropCanvas.width / rect.width),
+                y: (clientY - rect.top) * (cropCanvas.height / rect.height)
+            };
+        }
+
+        function startDrag(e) {
+            const pos = getCanvasPos(e);
+            const hitDist = Math.max(45, cropCanvas.width * 0.08);
+            draggingIdx = corners.findIndex(c => Math.hypot(c.x - pos.x, c.y - pos.y) < hitDist);
+        }
+
+        function moveDrag(e) {
+            if (draggingIdx === -1) return;
+            e.preventDefault();
+            const pos = getCanvasPos(e);
+            corners[draggingIdx].x = Math.max(0, Math.min(cropCanvas.width, pos.x));
+            corners[draggingIdx].y = Math.max(0, Math.min(cropCanvas.height, pos.y));
+            drawCropUI();
+        }
+
+        function endDrag() { draggingIdx = -1; }
+
+        cropCanvas.addEventListener('mousedown', startDrag);
+        cropCanvas.addEventListener('mousemove', moveDrag);
+        window.addEventListener('mouseup', endDrag);
+        cropCanvas.addEventListener('touchstart', startDrag, { passive: false });
+        cropCanvas.addEventListener('touchmove', moveDrag, { passive: false });
+        window.addEventListener('touchend', endDrag);
+
+        // 90 डिग्री रोटेट
+        function rotateImage() {
+            const temp = document.createElement('canvas');
+            temp.width = rawImg.height;
+            temp.height = rawImg.width;
+            const tCtx = temp.getContext('2d');
+            tCtx.translate(temp.width / 2, temp.height / 2);
+            tCtx.rotate(Math.PI / 2);
+            tCtx.drawImage(rawImg, -rawImg.width / 2, -rawImg.height / 2);
+            rawImg.src = temp.toDataURL();
+        }
+
+        // 3. 4-पॉइंट पर्सपेक्टिव क्रॉप (टेढ़े कागज़ को सीधा करना)
+        function applyPerspectiveCrop() {
+            const [tl, tr, br, bl] = corners;
+            const widthTop = Math.hypot(tr.x - tl.x, tr.y - tl.y);
+            const widthBottom = Math.hypot(br.x - bl.x, br.y - bl.y);
+            const dstW = Math.round(Math.max(widthTop, widthBottom));
+
+            const heightLeft = Math.hypot(bl.x - tl.x, bl.y - tl.y);
+            const heightRight = Math.hypot(br.x - tr.x, br.y - tr.y);
+            const dstH = Math.round(Math.max(heightLeft, heightRight));
+
+            if (dstW < 50 || dstH < 50) return;
+
+            // मूल इमेज का पिक्सेल डेटा लें
+            const srcCanvas = document.createElement('canvas');
+            srcCanvas.width = cropCanvas.width;
+            srcCanvas.height = cropCanvas.height;
+            const sCtx = srcCanvas.getContext('2d');
+            sCtx.drawImage(rawImg, 0, 0, srcCanvas.width, srcCanvas.height);
+            const srcData = sCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+
+            docCanvas.width = dstW;
+            docCanvas.height = dstH;
+            const dstImgData = docCtx.createImageData(dstW, dstH);
+
+            // Bilinear Perspective Mapping
+            for (let y = 0; y < dstH; y++) {
+                const v = y / dstH;
+                const leftX = tl.x + (bl.x - tl.x) * v;
+                const leftY = tl.y + (bl.y - tl.y) * v;
+                const rightX = tr.x + (br.x - tr.x) * v;
+                const rightY = tr.y + (br.y - tr.y) * v;
+
+                for (let x = 0; x < dstW; x++) {
+                    const u = x / dstW;
+                    const srcX = Math.min(srcCanvas.width - 1, Math.max(0, Math.round(leftX + (rightX - leftX) * u)));
+                    const srcY = Math.min(srcCanvas.height - 1, Math.max(0, Math.round(leftY + (rightY - leftY) * u)));
+
+                    const sIdx = (srcY * srcCanvas.width + srcX) * 4;
+                    const dIdx = (y * dstW + x) * 4;
+
+                    dstImgData.data[dIdx] = srcData.data[sIdx];
+                    dstImgData.data[dIdx + 1] = srcData.data[sIdx + 1];
+                    dstImgData.data[dIdx + 2] = srcData.data[sIdx + 2];
+                    dstImgData.data[dIdx + 3] = 255;
                 }
             }
-            ctx.putImageData(imgData, 0, 0);
+
+            croppedBaseImageData = dstImgData;
+            openFilterView();
         }
 
-        function downloadSingleJpg() {
-            const link = document.createElement('a');
-            link.download = `Scan_${Date.now()}.jpg`;
-            link.href = canvas.toDataURL('image/jpeg', 0.9);
-            link.click();
+        function skipCrop() {
+            docCanvas.width = cropCanvas.width;
+            docCanvas.height = cropCanvas.height;
+            docCtx.drawImage(rawImg, 0, 0, docCanvas.width, docCanvas.height);
+            croppedBaseImageData = docCtx.getImageData(0, 0, docCanvas.width, docCanvas.height);
+            openFilterView();
         }
 
+        function openFilterView() {
+            cropSection.classList.add('hidden');
+            filterSection.classList.remove('hidden');
+            filterSection.classList.add('flex');
+            applyFilter(currentMode);
+        }
+
+        function backToCrop() {
+            filterSection.classList.add('hidden');
+            cropSection.classList.remove('hidden');
+            cropSection.classList.add('flex');
+        }
+
+        // 4. Magic Pro, Color, और B&W फ़िल्टर
+        claritySlider.addEventListener('input', () => applyFilter(currentMode));
+
+        function applyFilter(mode) {
+            if (!croppedBaseImageData) return;
+            currentMode = mode;
+
+            const activeBtn = "py-2 px-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300";
+            const normalBtn = "py-2 px-1 rounded-lg text-xs font-bold border-2 border-slate-700 bg-slate-800 text-slate-300";
+            document.getElementById('btnMagic').className = mode === 'magic' ? activeBtn : normalBtn;
+            document.getElementById('btnColor').className = mode === 'color' ? activeBtn : normalBtn;
+            document.getElementById('btnBW').className = mode === 'bw' ? activeBtn : normalBtn;
+
+            const imgData = new ImageData(
+                new Uint8ClampedArray(croppedBaseImageData.data),
+                croppedBaseImageData.width,
+                croppedBaseImageData.height
+            );
+            const d = imgData.data;
+            const clarity = parseInt(claritySlider.value);
+
+            for (let i = 0; i < d.length; i += 4) {
+                let r = d[i], g = d[i+1], b = d[i+2];
+
+                if (mode === 'bw') {
+                    let gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                    let val = gray > clarity ? 255 : (gray < clarity - 50 ? 0 : gray * 0.65);
+                    d[i] = d[i+1] = d[i+2] = val;
+                } 
+                else if (mode === 'magic') {
+                    // CamScanner Magic Pro: कागज़ सफेद, परछाई गायब, रंगीन स्याही/मुहर गहरी
+                    let maxC = Math.max(r, g, b);
+                    let minC = Math.min(r, g, b);
+                    let sat = maxC - minC;
+                    let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+                    if (lum > clarity && sat < 45) {
+                        // हल्का बैकग्राउंड -> शुद्ध सफेद
+                        d[i] = d[i+1] = d[i+2] = 255;
+                    } else {
+                        // अक्षर और रंगीन स्याही को गहरा व साफ़ करें
+                        let factor = 1.45;
+                        d[i] = Math.min(255, Math.max(0, (r - 115) * factor + 115));
+                        d[i+1] = Math.min(255, Math.max(0, (g - 115) * factor + 115));
+                        d[i+2] = Math.min(255, Math.max(0, (b - 115) * factor + 115));
+                    }
+                } 
+                else {
+                    // Color मोड
+                    let factor = 1.25;
+                    let bright = (clarity - 135) * 0.5 + 12;
+                    d[i] = Math.min(255, Math.max(0, (r - 128) * factor + 128 + bright));
+                    d[i+1] = Math.min(255, Math.max(0, (g - 128) * factor + 128 + bright));
+                    d[i+2] = Math.min(255, Math.max(0, (b - 128) * factor + 128 + bright));
+                }
+            }
+            docCtx.putImageData(imgData, 0, 0);
+        }
+
+        // 5. पेज जोड़ना और PDF डाउनलोड (Mobile Browser Safe)
         function addPageToPdf() {
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-            scannedPages.push({ dataUrl, width: canvas.width, height: canvas.height });
-            updatePdfUI();
+            try {
+                const dataUrl = docCanvas.toDataURL('image/jpeg', 0.85);
+                scannedPages.push({
+                    dataUrl: dataUrl,
+                    width: docCanvas.width,
+                    height: docCanvas.height
+                });
+                updatePdfUI();
+
+                // यूज़र को तुरंत फीडबैक दिखाएं
+                const btn = document.getElementById('addPageBtn');
+                const oldText = btn.innerText;
+                btn.innerText = '✅ पेज जुड़ गया!';
+                btn.classList.replace('bg-blue-600', 'bg-emerald-600');
+                setTimeout(() => {
+                    btn.innerText = oldText;
+                    btn.classList.replace('bg-emerald-600', 'bg-blue-600');
+                }, 1200);
+            } catch (e) {
+                alert('पेज जोड़ने में समस्या आई: ' + e.message);
+            }
         }
 
         function updatePdfUI() {
             document.getElementById('pageCount').innerText = `Pages: ${scannedPages.length}`;
             const pdfSection = document.getElementById('pdfSection');
             const thumbnails = document.getElementById('thumbnails');
-            
+
             if (scannedPages.length > 0) {
                 pdfSection.classList.remove('hidden');
                 pdfSection.classList.add('flex');
-                thumbnails.innerHTML = scannedPages.map((p, idx) => `
+                thumbnails.innerHTML = scannedPages.map((p, i) => `
                     <div class="relative flex-shrink-0">
-                        <img src="${p.dataUrl}" class="h-20 w-14 object-cover rounded border border-gray-500">
-                        <span class="absolute bottom-0 right-0 bg-black/70 text-[10px] px-1 rounded">${idx + 1}</span>
+                        <img src="${p.dataUrl}" class="h-20 w-14 object-cover rounded border border-slate-600">
+                        <span class="absolute bottom-0 right-0 bg-emerald-600 text-white text-[10px] font-bold px-1.5 rounded-tl">${i + 1}</span>
                     </div>
                 `).join('');
             } else {
@@ -205,24 +496,75 @@
             updatePdfUI();
         }
 
-        function generateFinalPDF() {
-            if (scannedPages.length === 0) return;
-            const { jsPDF } = window.jspdf;
-            const pdf = new jsPDF('p', 'mm', 'a4');
-            const pageWidth = pdf.internal.pageSize.getWidth();
-            const pageHeight = pdf.internal.pageSize.getHeight();
+        function downloadSingleJpg() {
+            docCanvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Scan_${Date.now()}.jpg`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+            }, 'image/jpeg', 0.92);
+        }
 
-            scannedPages.forEach((page, index) => {
-                if (index > 0) pdf.addPage();
-                const ratio = Math.min(pageWidth / page.width, pageHeight / page.height);
-                const w = page.width * ratio;
-                const h = page.height * ratio;
-                const x = (pageWidth - w) / 2;
-                const y = (pageHeight - h) / 2;
-                pdf.addImage(page.dataUrl, 'JPEG', x, y, w, h);
-            });
+        async function generateAndDownloadPDF() {
+            if (scannedPages.length === 0) {
+                alert('पहले "PDF में पेज जोड़ें" पर क्लिक करें।');
+                return;
+            }
+            if (!window.jspdf) {
+                alert('PDF लाइब्रेरी लोड नहीं हुई है, कृपया इंटरनेट कनेक्शन जांचें।');
+                return;
+            }
 
-            pdf.save(`Document_${Date.now()}.pdf`);
+            const btn = document.getElementById('downloadPdfBtn');
+            btn.innerText = '⏳ PDF बन रही है...';
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+
+                scannedPages.forEach((page, index) => {
+                    if (index > 0) pdf.addPage();
+                    const ratio = Math.min(pageWidth / page.width, pageHeight / page.height);
+                    const w = page.width * ratio;
+                    const h = page.height * ratio;
+                    const x = (pageWidth - w) / 2;
+                    const y = (pageHeight - h) / 2;
+                    pdf.addImage(page.dataUrl, 'JPEG', x, y, w, h);
+                });
+
+                const fileName = `ScanDoc_${Date.now()}.pdf`;
+                const pdfBlob = pdf.output('blob');
+
+                // 1. पहले सामान्य डाउनलोड ट्रिगर करें
+                const blobUrl = URL.createObjectURL(pdfBlob);
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // 2. मोबाइल पर सीधे WhatsApp/Files में सेव करने के लिए Share शीट भी सपोर्ट करें
+                const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                    await navigator.share({
+                        files: [pdfFile],
+                        title: fileName
+                    }).catch(() => {}); // अगर यूज़र शेयर कैंसिल करे तो कोई एरर न दिखाएं
+                }
+
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+            } catch (err) {
+                alert('PDF बनाने में त्रुटि: ' + err.message);
+            } finally {
+                btn.innerText = '📥 पूरी PDF डाउनलोड / सेव करें';
+            }
         }
     </script>
 </body>
