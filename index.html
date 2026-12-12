@@ -1,571 +1,321 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Pocket Scanner</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <style>
-        body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; touch-action: manipulation; }
-        .canvas-box { position: relative; width: 100%; display: flex; justify-content: center; touch-action: none; }
-        canvas { max-width: 100%; max-height: 62vh; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.6); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Pro Pocket Scanner — Premium</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#26364d;--muted:#9aabc2;--green:#10b981}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0b1220,#101c30 55%,#0b1220);color:#f8fafc;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;touch-action:pan-y}
+button,input,select{font:inherit}button:disabled{opacity:.45;cursor:not-allowed}.panel{background:rgba(17,28,46,.96);border:1px solid var(--line);border-radius:16px}.btn{border-radius:12px;padding:12px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px}.primary{background:#059669;color:white}.secondary{background:#1e293b;border:1px solid #334155;color:#e2e8f0}.blue{background:#2563eb;color:white}.danger{background:#7f1d1d;color:#fecaca}.small{padding:7px 10px;min-height:34px;font-size:12px}.muted{color:var(--muted)}.hidden{display:none!important}.canvas-wrap{width:100%;display:flex;justify-content:center;align-items:center;overflow:hidden;background:#070d17;border-radius:12px;min-height:120px}canvas{display:block;max-width:100%;max-height:58vh;object-fit:contain;border-radius:8px}video{width:100%;max-height:58vh;object-fit:contain;background:#000;border-radius:12px}.tab{padding:9px 12px;border-radius:10px;font-size:13px;background:#1e293b;color:#cbd5e1}.tab.active{background:#064e3b;color:#a7f3d0;border:1px solid #059669}.thumb{width:74px;flex:0 0 74px;position:relative}.thumb img{width:74px;height:96px;object-fit:cover;border-radius:9px;border:1px solid #475569}.thumb.active img{outline:2px solid #10b981}.thumb button{position:absolute;top:-6px;right:-5px;border-radius:50%;width:23px;height:23px;background:#991b1b;color:white;font-size:12px}.range{width:100%;accent-color:#10b981}.field{background:#0b1423;border:1px solid #334155;border-radius:9px;padding:10px;color:white;width:100%}.overlay{position:fixed;inset:0;background:#000b;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}.modal{width:min(100%,480px);max-height:90vh;overflow:auto;background:#111c2e;border:1px solid #334155;border-radius:18px;padding:16px}.progress{height:7px;background:#26364d;border-radius:99px;overflow:hidden}.progress>i{display:block;height:100%;width:0;background:#10b981;transition:width .2s}.safe-bottom{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+</style>
 </head>
-<body class="min-h-screen flex flex-col items-center p-3 pb-10">
-
-    <header class="w-full max-w-md flex justify-between items-center py-2.5 px-1 border-b border-slate-800 mb-3">
-        <h1 class="text-lg font-bold text-emerald-400 flex items-center gap-1.5">📄 Pro Scanner</h1>
-        <span id="pageCount" class="text-xs font-semibold bg-slate-800 border border-slate-700 px-3 py-1 rounded-full text-emerald-300">Pages: 0</span>
-    </header>
-
-    <main class="w-full max-w-md flex flex-col items-center gap-3">
-        
-        <!-- कैमरा और गैलरी बटन -->
-        <div class="w-full grid grid-cols-2 gap-2.5">
-            <label class="bg-emerald-600 active:bg-emerald-700 text-white font-semibold py-3 px-3 rounded-xl text-center cursor-pointer shadow-md flex items-center justify-center gap-1.5">
-                📷 कैमरा खोलें
-                <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
-            </label>
-            <label class="bg-slate-800 active:bg-slate-700 border border-slate-700 text-white font-semibold py-3 px-3 rounded-xl text-center cursor-pointer shadow-md flex items-center justify-center gap-1.5">
-                🖼️ गैलरी से चुनें
-                <input type="file" id="galleryInput" accept="image/*" class="hidden">
-            </label>
-        </div>
-
-        <!-- स्टेप 1: ऑटो-डिटेक्ट और 4-पॉइंट क्रॉप एडिटर -->
-        <div id="cropSection" class="w-full hidden flex-col items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
-            <div class="w-full flex justify-between items-center text-xs text-slate-400">
-                <span>कोनों को खींचकर एडजस्ट करें</span>
-                <button onclick="rotateImage()" class="bg-slate-800 px-2.5 py-1 rounded text-slate-200 border border-slate-700">🔄 Rotate</button>
-            </div>
-            
-            <div class="canvas-box">
-                <canvas id="cropCanvas"></canvas>
-            </div>
-
-            <div class="w-full grid grid-cols-2 gap-2.5">
-                <button onclick="skipCrop()" class="bg-slate-800 text-slate-300 font-semibold py-2.5 rounded-lg border border-slate-700">
-                    पूरा पेज रखें
-                </button>
-                <button onclick="applyPerspectiveCrop()" class="bg-emerald-600 text-white font-bold py-2.5 rounded-lg shadow">
-                    ✂️ क्रॉप और सीधा करें
-                </button>
-            </div>
-        </div>
-
-        <!-- स्टेप 2: फ़िल्टर और सेव प्रीव्यू -->
-        <div id="filterSection" class="w-full hidden flex-col items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
-            <div class="w-full flex justify-between items-center text-xs text-slate-400">
-                <span>फ़िल्टर चुनें</span>
-                <button onclick="backToCrop()" class="text-emerald-400 underline">↩ फिर से क्रॉप करें</button>
-            </div>
-
-            <canvas id="docCanvas"></canvas>
-
-            <!-- 3 मोड बटन -->
-            <div class="w-full grid grid-cols-3 gap-2">
-                <button onclick="applyFilter('magic')" id="btnMagic" class="py-2 px-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300">
-                    ✨ Magic Pro
-                </button>
-                <button onclick="applyFilter('color')" id="btnColor" class="py-2 px-1 rounded-lg text-xs font-bold border-2 border-slate-700 bg-slate-800 text-slate-300">
-                    🎨 Color
-                </button>
-                <button onclick="applyFilter('bw')" id="btnBW" class="py-2 px-1 rounded-lg text-xs font-bold border-2 border-slate-700 bg-slate-800 text-slate-300">
-                    ⬛ B&W
-                </button>
-            </div>
-
-            <!-- कंट्रास्ट स्लाइडर -->
-            <div class="w-full flex items-center gap-2 text-xs text-slate-400 px-1">
-                <span>क्लैरिटी:</span>
-                <input type="range" id="claritySlider" min="90" max="195" value="135" class="w-full accent-emerald-500">
-            </div>
-
-            <!-- एक्शन बटन -->
-            <div class="w-full flex gap-2 mt-1">
-                <button id="addPageBtn" onclick="addPageToPdf()" class="flex-1 bg-blue-600 active:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">
-                    ➕ PDF में पेज जोड़ें
-                </button>
-                <button onclick="downloadSingleJpg()" class="bg-slate-800 border border-slate-700 text-white font-semibold py-3 px-4 rounded-xl">
-                    ⬇️ JPG
-                </button>
-            </div>
-        </div>
-
-        <!-- स्टेप 3: जोड़े गए पेजों की लिस्ट और PDF डाउनलोड -->
-        <div id="pdfSection" class="w-full hidden flex-col gap-3 bg-slate-900 border border-emerald-800/50 p-3.5 rounded-xl shadow-lg">
-            <div class="flex justify-between items-center">
-                <span class="font-bold text-sm text-emerald-400">📑 आपकी PDF फाइल</span>
-                <button onclick="clearAllPages()" class="text-xs text-red-400 px-2 py-1 bg-red-950/40 rounded">सब हटाएं</button>
-            </div>
-            
-            <div id="thumbnails" class="flex gap-2.5 overflow-x-auto py-1"></div>
-            
-            <div class="grid grid-cols-1 gap-2">
-                <button id="downloadPdfBtn" onclick="generateAndDownloadPDF()" class="w-full bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
-                    📥 पूरी PDF डाउनलोड / सेव करें
-                </button>
-            </div>
-        </div>
-
-    </main>
-
-    <script>
-        const cameraInput = document.getElementById('cameraInput');
-        const galleryInput = document.getElementById('galleryInput');
-        const cropSection = document.getElementById('cropSection');
-        const filterSection = document.getElementById('filterSection');
-        const cropCanvas = document.getElementById('cropCanvas');
-        const cropCtx = cropCanvas.getContext('2d');
-        const docCanvas = document.getElementById('docCanvas');
-        const docCtx = docCanvas.getContext('2d');
-        const claritySlider = document.getElementById('claritySlider');
-
-        let rawImg = new Image();
-        let corners = []; // [{x, y}, ...] TL, TR, BR, BL
-        let draggingIdx = -1;
-        let croppedBaseImageData = null;
-        let currentMode = 'magic';
-        let scannedPages = [];
-
-        // 1. इमेज लोड करना
-        function handleFile(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            e.target.value = ''; // रीसेट ताकि वही फाइल दोबारा चुनी जा सके
-
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                rawImg = new Image();
-                rawImg.onload = () => {
-                    setupCropper();
-                };
-                rawImg.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        cameraInput.addEventListener('change', handleFile);
-        galleryInput.addEventListener('change', handleFile);
-
-        // 2. ऑटो-डिटेक्ट और क्रॉपर सेटअप
-        function setupCropper() {
-            const maxDim = 1200;
-            let w = rawImg.width;
-            let h = rawImg.height;
-            if (w > maxDim || h > maxDim) {
-                const ratio = Math.min(maxDim / w, maxDim / h);
-                w = Math.round(w * ratio);
-                h = Math.round(h * ratio);
-            }
-
-            cropCanvas.width = w;
-            cropCanvas.height = h;
-            cropCtx.drawImage(rawImg, 0, 0, w, h);
-
-            // दस्तावेज़ के किनारों का ऑटो-डिटेक्शन
-            corners = autoDetectDocument(cropCtx, w, h);
-
-            filterSection.classList.add('hidden');
-            cropSection.classList.remove('hidden');
-            cropSection.classList.add('flex');
-            drawCropUI();
-        }
-
-        function autoDetectDocument(ctx, w, h) {
-            try {
-                const imgData = ctx.getImageData(0, 0, w, h).data;
-                // केंद्र के 20% हिस्से की औसत चमक निकालें (जहाँ कागज़ होता है)
-                let sumR = 0, sumG = 0, sumB = 0, count = 0;
-                const x1 = Math.floor(w * 0.4), x2 = Math.floor(w * 0.6);
-                const y1 = Math.floor(h * 0.4), y2 = Math.floor(h * 0.6);
-                for (let y = y1; y < y2; y += 4) {
-                    for (let x = x1; x < x2; x += 4) {
-                        const i = (y * w + x) * 4;
-                        sumR += imgData[i]; sumG += imgData[i+1]; sumB += imgData[i+2];
-                        count++;
-                    }
-                }
-                const avgR = sumR / count, avgG = sumG / count, avgB = sumB / count;
-
-                const isPaper = (x, y) => {
-                    const i = (y * w + x) * 4;
-                    const diff = Math.abs(imgData[i] - avgR) + Math.abs(imgData[i+1] - avgG) + Math.abs(imgData[i+2] - avgB);
-                    return diff < 95;
-                };
-
-                let minX = Math.floor(w * 0.08), maxX = Math.floor(w * 0.92);
-                let minY = Math.floor(h * 0.08), maxY = Math.floor(h * 0.92);
-
-                // ऊपर, नीचे, बाएं, दाएं से कागज़ की सीमा खोजें
-                for (let y = 10; y < h * 0.45; y += 4) {
-                    if (isPaper(Math.floor(w * 0.5), y)) { minY = Math.max(10, y - 5); break; }
-                }
-                for (let y = h - 10; y > h * 0.55; y -= 4) {
-                    if (isPaper(Math.floor(w * 0.5), y)) { maxY = Math.min(h - 10, y + 5); break; }
-                }
-                for (let x = 10; x < w * 0.45; x += 4) {
-                    if (isPaper(x, Math.floor(h * 0.5))) { minX = Math.max(10, x - 5); break; }
-                }
-                for (let x = w - 10; x > w * 0.55; x -= 4) {
-                    if (isPaper(x, Math.floor(h * 0.5))) { maxX = Math.min(w - 10, x + 5); break; }
-                }
-
-                return [
-                    { x: minX, y: minY },
-                    { x: maxX, y: minY },
-                    { x: maxX, y: maxY },
-                    { x: minX, y: maxY }
-                ];
-            } catch (err) {
-                const padX = Math.round(w * 0.1);
-                const padY = Math.round(h * 0.1);
-                return [
-                    { x: padX, y: padY },
-                    { x: w - padX, y: padY },
-                    { x: w - padX, y: h - padY },
-                    { x: padX, y: h - padY }
-                ];
-            }
-        }
-
-        function drawCropUI() {
-            cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
-            cropCtx.drawImage(rawImg, 0, 0, cropCanvas.width, cropCanvas.height);
-
-            // बाहर का हिस्सा हल्का गहरा करें
-            cropCtx.save();
-            cropCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-            cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
-            cropCtx.beginPath();
-            cropCtx.moveTo(corners[0].x, corners[0].y);
-            corners.forEach(c => cropCtx.lineTo(c.x, c.y));
-            cropCtx.closePath();
-            cropCtx.clip();
-            cropCtx.drawImage(rawImg, 0, 0, cropCanvas.width, cropCanvas.height);
-            cropCtx.restore();
-
-            // हरी बॉर्डर लाइन
-            cropCtx.strokeStyle = '#10b981';
-            cropCtx.lineWidth = Math.max(3, cropCanvas.width * 0.005);
-            cropCtx.beginPath();
-            cropCtx.moveTo(corners[0].x, corners[0].y);
-            corners.forEach(c => cropCtx.lineTo(c.x, c.y));
-            cropCtx.closePath();
-            cropCtx.stroke();
-
-            // चारों कोनों के हैंडल (Circles)
-            const radius = Math.max(14, cropCanvas.width * 0.024);
-            corners.forEach((c) => {
-                cropCtx.beginPath();
-                cropCtx.arc(c.x, c.y, radius, 0, Math.PI * 2);
-                cropCtx.fillStyle = 'rgba(16, 185, 129, 0.85)';
-                cropCtx.fill();
-                cropCtx.lineWidth = 3;
-                cropCtx.strokeStyle = '#ffffff';
-                cropCtx.stroke();
-            });
-        }
-
-        // टच और माउस से कोने खींचना
-        function getCanvasPos(e) {
-            const rect = cropCanvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-            return {
-                x: (clientX - rect.left) * (cropCanvas.width / rect.width),
-                y: (clientY - rect.top) * (cropCanvas.height / rect.height)
-            };
-        }
-
-        function startDrag(e) {
-            const pos = getCanvasPos(e);
-            const hitDist = Math.max(45, cropCanvas.width * 0.08);
-            draggingIdx = corners.findIndex(c => Math.hypot(c.x - pos.x, c.y - pos.y) < hitDist);
-        }
-
-        function moveDrag(e) {
-            if (draggingIdx === -1) return;
-            e.preventDefault();
-            const pos = getCanvasPos(e);
-            corners[draggingIdx].x = Math.max(0, Math.min(cropCanvas.width, pos.x));
-            corners[draggingIdx].y = Math.max(0, Math.min(cropCanvas.height, pos.y));
-            drawCropUI();
-        }
-
-        function endDrag() { draggingIdx = -1; }
-
-        cropCanvas.addEventListener('mousedown', startDrag);
-        cropCanvas.addEventListener('mousemove', moveDrag);
-        window.addEventListener('mouseup', endDrag);
-        cropCanvas.addEventListener('touchstart', startDrag, { passive: false });
-        cropCanvas.addEventListener('touchmove', moveDrag, { passive: false });
-        window.addEventListener('touchend', endDrag);
-
-        // 90 डिग्री रोटेट
-        function rotateImage() {
-            const temp = document.createElement('canvas');
-            temp.width = rawImg.height;
-            temp.height = rawImg.width;
-            const tCtx = temp.getContext('2d');
-            tCtx.translate(temp.width / 2, temp.height / 2);
-            tCtx.rotate(Math.PI / 2);
-            tCtx.drawImage(rawImg, -rawImg.width / 2, -rawImg.height / 2);
-            rawImg.src = temp.toDataURL();
-        }
-
-        // 3. 4-पॉइंट पर्सपेक्टिव क्रॉप (टेढ़े कागज़ को सीधा करना)
-        function applyPerspectiveCrop() {
-            const [tl, tr, br, bl] = corners;
-            const widthTop = Math.hypot(tr.x - tl.x, tr.y - tl.y);
-            const widthBottom = Math.hypot(br.x - bl.x, br.y - bl.y);
-            const dstW = Math.round(Math.max(widthTop, widthBottom));
-
-            const heightLeft = Math.hypot(bl.x - tl.x, bl.y - tl.y);
-            const heightRight = Math.hypot(br.x - tr.x, br.y - tr.y);
-            const dstH = Math.round(Math.max(heightLeft, heightRight));
-
-            if (dstW < 50 || dstH < 50) return;
-
-            // मूल इमेज का पिक्सेल डेटा लें
-            const srcCanvas = document.createElement('canvas');
-            srcCanvas.width = cropCanvas.width;
-            srcCanvas.height = cropCanvas.height;
-            const sCtx = srcCanvas.getContext('2d');
-            sCtx.drawImage(rawImg, 0, 0, srcCanvas.width, srcCanvas.height);
-            const srcData = sCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
-
-            docCanvas.width = dstW;
-            docCanvas.height = dstH;
-            const dstImgData = docCtx.createImageData(dstW, dstH);
-
-            // Bilinear Perspective Mapping
-            for (let y = 0; y < dstH; y++) {
-                const v = y / dstH;
-                const leftX = tl.x + (bl.x - tl.x) * v;
-                const leftY = tl.y + (bl.y - tl.y) * v;
-                const rightX = tr.x + (br.x - tr.x) * v;
-                const rightY = tr.y + (br.y - tr.y) * v;
-
-                for (let x = 0; x < dstW; x++) {
-                    const u = x / dstW;
-                    const srcX = Math.min(srcCanvas.width - 1, Math.max(0, Math.round(leftX + (rightX - leftX) * u)));
-                    const srcY = Math.min(srcCanvas.height - 1, Math.max(0, Math.round(leftY + (rightY - leftY) * u)));
-
-                    const sIdx = (srcY * srcCanvas.width + srcX) * 4;
-                    const dIdx = (y * dstW + x) * 4;
-
-                    dstImgData.data[dIdx] = srcData.data[sIdx];
-                    dstImgData.data[dIdx + 1] = srcData.data[sIdx + 1];
-                    dstImgData.data[dIdx + 2] = srcData.data[sIdx + 2];
-                    dstImgData.data[dIdx + 3] = 255;
-                }
-            }
-
-            croppedBaseImageData = dstImgData;
-            openFilterView();
-        }
-
-        function skipCrop() {
-            docCanvas.width = cropCanvas.width;
-            docCanvas.height = cropCanvas.height;
-            docCtx.drawImage(rawImg, 0, 0, docCanvas.width, docCanvas.height);
-            croppedBaseImageData = docCtx.getImageData(0, 0, docCanvas.width, docCanvas.height);
-            openFilterView();
-        }
-
-        function openFilterView() {
-            cropSection.classList.add('hidden');
-            filterSection.classList.remove('hidden');
-            filterSection.classList.add('flex');
-            applyFilter(currentMode);
-        }
-
-        function backToCrop() {
-            filterSection.classList.add('hidden');
-            cropSection.classList.remove('hidden');
-            cropSection.classList.add('flex');
-        }
-
-        // 4. Magic Pro, Color, और B&W फ़िल्टर
-        claritySlider.addEventListener('input', () => applyFilter(currentMode));
-
-        function applyFilter(mode) {
-            if (!croppedBaseImageData) return;
-            currentMode = mode;
-
-            const activeBtn = "py-2 px-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300";
-            const normalBtn = "py-2 px-1 rounded-lg text-xs font-bold border-2 border-slate-700 bg-slate-800 text-slate-300";
-            document.getElementById('btnMagic').className = mode === 'magic' ? activeBtn : normalBtn;
-            document.getElementById('btnColor').className = mode === 'color' ? activeBtn : normalBtn;
-            document.getElementById('btnBW').className = mode === 'bw' ? activeBtn : normalBtn;
-
-            const imgData = new ImageData(
-                new Uint8ClampedArray(croppedBaseImageData.data),
-                croppedBaseImageData.width,
-                croppedBaseImageData.height
-            );
-            const d = imgData.data;
-            const clarity = parseInt(claritySlider.value);
-
-            for (let i = 0; i < d.length; i += 4) {
-                let r = d[i], g = d[i+1], b = d[i+2];
-
-                if (mode === 'bw') {
-                    let gray = 0.299 * r + 0.587 * g + 0.114 * b;
-                    let val = gray > clarity ? 255 : (gray < clarity - 50 ? 0 : gray * 0.65);
-                    d[i] = d[i+1] = d[i+2] = val;
-                } 
-                else if (mode === 'magic') {
-                    // CamScanner Magic Pro: कागज़ सफेद, परछाई गायब, रंगीन स्याही/मुहर गहरी
-                    let maxC = Math.max(r, g, b);
-                    let minC = Math.min(r, g, b);
-                    let sat = maxC - minC;
-                    let lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-                    if (lum > clarity && sat < 45) {
-                        // हल्का बैकग्राउंड -> शुद्ध सफेद
-                        d[i] = d[i+1] = d[i+2] = 255;
-                    } else {
-                        // अक्षर और रंगीन स्याही को गहरा व साफ़ करें
-                        let factor = 1.45;
-                        d[i] = Math.min(255, Math.max(0, (r - 115) * factor + 115));
-                        d[i+1] = Math.min(255, Math.max(0, (g - 115) * factor + 115));
-                        d[i+2] = Math.min(255, Math.max(0, (b - 115) * factor + 115));
-                    }
-                } 
-                else {
-                    // Color मोड
-                    let factor = 1.25;
-                    let bright = (clarity - 135) * 0.5 + 12;
-                    d[i] = Math.min(255, Math.max(0, (r - 128) * factor + 128 + bright));
-                    d[i+1] = Math.min(255, Math.max(0, (g - 128) * factor + 128 + bright));
-                    d[i+2] = Math.min(255, Math.max(0, (b - 128) * factor + 128 + bright));
-                }
-            }
-            docCtx.putImageData(imgData, 0, 0);
-        }
-
-        // 5. पेज जोड़ना और PDF डाउनलोड (Mobile Browser Safe)
-        function addPageToPdf() {
-            try {
-                const dataUrl = docCanvas.toDataURL('image/jpeg', 0.85);
-                scannedPages.push({
-                    dataUrl: dataUrl,
-                    width: docCanvas.width,
-                    height: docCanvas.height
-                });
-                updatePdfUI();
-
-                // यूज़र को तुरंत फीडबैक दिखाएं
-                const btn = document.getElementById('addPageBtn');
-                const oldText = btn.innerText;
-                btn.innerText = '✅ पेज जुड़ गया!';
-                btn.classList.replace('bg-blue-600', 'bg-emerald-600');
-                setTimeout(() => {
-                    btn.innerText = oldText;
-                    btn.classList.replace('bg-emerald-600', 'bg-blue-600');
-                }, 1200);
-            } catch (e) {
-                alert('पेज जोड़ने में समस्या आई: ' + e.message);
-            }
-        }
-
-        function updatePdfUI() {
-            document.getElementById('pageCount').innerText = `Pages: ${scannedPages.length}`;
-            const pdfSection = document.getElementById('pdfSection');
-            const thumbnails = document.getElementById('thumbnails');
-
-            if (scannedPages.length > 0) {
-                pdfSection.classList.remove('hidden');
-                pdfSection.classList.add('flex');
-                thumbnails.innerHTML = scannedPages.map((p, i) => `
-                    <div class="relative flex-shrink-0">
-                        <img src="${p.dataUrl}" class="h-20 w-14 object-cover rounded border border-slate-600">
-                        <span class="absolute bottom-0 right-0 bg-emerald-600 text-white text-[10px] font-bold px-1.5 rounded-tl">${i + 1}</span>
-                    </div>
-                `).join('');
-            } else {
-                pdfSection.classList.add('hidden');
-            }
-        }
-
-        function clearAllPages() {
-            scannedPages = [];
-            updatePdfUI();
-        }
-
-        function downloadSingleJpg() {
-            docCanvas.toBlob((blob) => {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Scan_${Date.now()}.jpg`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 5000);
-            }, 'image/jpeg', 0.92);
-        }
-
-        async function generateAndDownloadPDF() {
-            if (scannedPages.length === 0) {
-                alert('पहले "PDF में पेज जोड़ें" पर क्लिक करें।');
-                return;
-            }
-            if (!window.jspdf) {
-                alert('PDF लाइब्रेरी लोड नहीं हुई है, कृपया इंटरनेट कनेक्शन जांचें।');
-                return;
-            }
-
-            const btn = document.getElementById('downloadPdfBtn');
-            btn.innerText = '⏳ PDF बन रही है...';
-
-            try {
-                const { jsPDF } = window.jspdf;
-                const pdf = new jsPDF('p', 'mm', 'a4');
-                const pageWidth = pdf.internal.pageSize.getWidth();
-                const pageHeight = pdf.internal.pageSize.getHeight();
-
-                scannedPages.forEach((page, index) => {
-                    if (index > 0) pdf.addPage();
-                    const ratio = Math.min(pageWidth / page.width, pageHeight / page.height);
-                    const w = page.width * ratio;
-                    const h = page.height * ratio;
-                    const x = (pageWidth - w) / 2;
-                    const y = (pageHeight - h) / 2;
-                    pdf.addImage(page.dataUrl, 'JPEG', x, y, w, h);
-                });
-
-                const fileName = `ScanDoc_${Date.now()}.pdf`;
-                const pdfBlob = pdf.output('blob');
-
-                // 1. पहले सामान्य डाउनलोड ट्रिगर करें
-                const blobUrl = URL.createObjectURL(pdfBlob);
-                const link = document.createElement('a');
-                link.href = blobUrl;
-                link.download = fileName;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-
-                // 2. मोबाइल पर सीधे WhatsApp/Files में सेव करने के लिए Share शीट भी सपोर्ट करें
-                const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-                    await navigator.share({
-                        files: [pdfFile],
-                        title: fileName
-                    }).catch(() => {}); // अगर यूज़र शेयर कैंसिल करे तो कोई एरर न दिखाएं
-                }
-
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-            } catch (err) {
-                alert('PDF बनाने में त्रुटि: ' + err.message);
-            } finally {
-                btn.innerText = '📥 पूरी PDF डाउनलोड / सेव करें';
-            }
-        }
-    </script>
+<body class="safe-bottom">
+<header class="max-w-3xl mx-auto px-4 pt-4 pb-3 flex items-center justify-between border-b border-slate-800">
+ <div><div class="text-xl font-black text-emerald-400">📄 Pro Pocket Scanner</div><div class="text-xs muted">Scan • Enhance • Organize • Export</div></div>
+ <div class="text-xs rounded-full px-3 py-2 bg-slate-800 border border-slate-700"><span id="pageCount">0</span> pages</div>
+</header>
+<main class="max-w-3xl mx-auto p-3 space-y-3">
+ <section id="homeSection" class="space-y-3">
+  <div class="grid grid-cols-2 gap-2">
+   <button class="btn primary" id="openCameraBtn">📷 कैमरा स्कैन</button>
+   <label class="btn secondary cursor-pointer">🖼️ गैलरी से चुनें<input id="galleryInput" type="file" accept="image/*" multiple class="hidden"></label>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+   <button class="btn secondary" id="importPdfImagesBtn">📂 इमेज जोड़ें</button>
+   <button class="btn secondary" id="newDocumentBtn">＋ नया डॉक्यूमेंट</button>
+  </div>
+  <section class="panel p-3 space-y-3">
+   <div class="flex justify-between items-center"><h2 class="font-bold text-emerald-300">Recent Documents</h2><button id="refreshDocsBtn" class="text-xs text-emerald-300 underline">Refresh</button></div>
+   <div id="recentDocs" class="space-y-2"><p class="muted text-sm">अभी कोई सेव डॉक्यूमेंट नहीं है।</p></div>
+  </section>
+  <p class="text-xs muted px-1">नोट: Live camera और OCR के लिए HTTPS या localhost तथा इंटरनेट कनेक्शन आवश्यक हो सकता है। इमेज प्रोसेसिंग और PDF बनाना डिवाइस पर होता है।</p>
+ </section>
+
+ <section id="cameraSection" class="panel p-3 space-y-3 hidden">
+  <div class="flex justify-between items-center"><b class="text-emerald-300">Live Camera Scanner</b><button id="closeCameraBtn" class="btn secondary small">✕ बंद करें</button></div>
+  <video id="cameraVideo" autoplay playsinline muted></video>
+  <div class="grid grid-cols-3 gap-2">
+   <button id="switchCameraBtn" class="btn secondary small">🔄 कैमरा</button>
+   <button id="flashBtn" class="btn secondary small">⚡ Flash Off</button>
+   <button id="captureBtn" class="btn primary small">● Capture</button>
+  </div>
+  <p class="text-xs muted">फोन को कागज के समानांतर रखें। ऑटो-कैप्चर उपलब्ध डिवाइस के कैमरा सपोर्ट पर निर्भर है; इस संस्करण में Capture मैनुअल है।</p>
+ </section>
+
+ <section id="cropSection" class="panel p-3 space-y-3 hidden">
+  <div class="flex justify-between items-center"><b class="text-emerald-300">1. Crop & Perspective</b><div class="flex gap-2"><button id="rotateLeftBtn" class="btn secondary small">↶ 90°</button><button id="rotateRightBtn" class="btn secondary small">↷ 90°</button></div></div>
+  <div class="flex flex-wrap justify-between gap-2 text-xs muted"><span>चारों हरे कोनों को खींचकर पेपर की सीमा सेट करें</span><button id="resetCornersBtn" class="text-emerald-300 underline">Reset corners</button></div>
+  <div class="canvas-wrap"><canvas id="cropCanvas"></canvas></div>
+  <div class="grid grid-cols-2 gap-2"><button id="useFullImageBtn" class="btn secondary">पूरा फोटो रखें</button><button id="cropApplyBtn" class="btn primary">✂️ Crop & Straighten</button></div>
+  <button id="cropCancelBtn" class="text-sm muted underline w-full">रद्द करें</button>
+ </section>
+
+ <section id="editorSection" class="panel p-3 space-y-3 hidden">
+  <div class="flex justify-between items-center"><b class="text-emerald-300">2. Enhance & Edit</b><button id="backCropBtn" class="text-xs text-emerald-300 underline">↶ फिर Crop करें</button></div>
+  <div class="canvas-wrap"><canvas id="editCanvas"></canvas></div>
+  <div class="grid grid-cols-3 sm:grid-cols-5 gap-2" id="filterButtons">
+   <button data-filter="original" class="tab">Original</button><button data-filter="magic" class="tab active">✨ Magic</button><button data-filter="color" class="tab">Color</button><button data-filter="gray" class="tab">Gray</button><button data-filter="bw" class="tab">B&W</button>
+  </div>
+  <div class="space-y-2 text-xs muted">
+   <label class="flex justify-between">Brightness <span id="brightVal">0</span></label><input id="brightness" class="range" type="range" min="-60" max="60" value="0">
+   <label class="flex justify-between">Contrast <span id="contrastVal">115</span></label><input id="contrast" class="range" type="range" min="70" max="180" value="115">
+   <label class="flex justify-between">Sharpness <span id="sharpVal">0</span></label><input id="sharpness" class="range" type="range" min="0" max="2" step=".25" value="0">
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+   <button id="undoEditBtn" class="btn secondary">↶ Reset adjustments</button><button id="savePageBtn" class="btn blue">＋ डॉक्यूमेंट में जोड़ें</button>
+  </div>
+  <div class="grid grid-cols-2 gap-2"><button id="downloadJpgBtn" class="btn secondary">⬇ JPG Export</button><button id="ocrBtn" class="btn secondary">🔤 OCR Text</button></div>
+  <button id="editorCancelBtn" class="w-full text-sm muted underline">रद्द करें</button>
+ </section>
+
+ <section id="documentSection" class="panel p-3 space-y-3 hidden">
+  <div class="flex justify-between items-center gap-2"><div><b class="text-emerald-300">3. Document Pages</b><div class="text-xs muted" id="documentMeta">0 pages</div></div><button id="saveProjectBtn" class="btn secondary small">💾 Save</button></div>
+  <input id="documentName" class="field" maxlength="80" placeholder="डॉक्यूमेंट का नाम">
+  <div id="pageStrip" class="flex gap-3 overflow-x-auto py-2"></div>
+  <div id="selectedPageActions" class="grid grid-cols-3 gap-2">
+   <button id="pageRotateBtn" class="btn secondary small">↻ Rotate</button><button id="pageMoveBtn" class="btn secondary small">⇄ Move</button><button id="pageDeleteBtn" class="btn danger small">🗑 Delete</button>
+  </div>
+  <div class="grid grid-cols-2 gap-2"><button id="addMoreBtn" class="btn secondary">＋ और पेज</button><button id="exportPdfBtn" class="btn primary">📥 Export PDF</button></div>
+  <div class="grid grid-cols-2 gap-2"><button id="exportImagesBtn" class="btn secondary">JPG Pages</button><button id="ocrDocumentBtn" class="btn secondary">🔤 OCR Document</button></div>
+  <button id="homeBtn" class="w-full text-sm muted underline">Home पर जाएं</button>
+ </section>
+</main>
+
+<div id="exportModal" class="overlay hidden">
+ <div class="modal space-y-3">
+  <div class="flex justify-between"><b class="text-lg text-emerald-300">PDF Export Settings</b><button id="closeExportModal" class="text-xl">×</button></div>
+  <label class="text-xs muted">Page Size<select id="pdfSize" class="field mt-1"><option value="a4">A4</option><option value="a3">A3</option><option value="letter">Letter</option><option value="original">Original Size (approx.)</option></select></label>
+  <label class="text-xs muted">Orientation<select id="pdfOrientation" class="field mt-1"><option value="auto">Auto (page-wise)</option><option value="p">Portrait</option><option value="l">Landscape</option></select></label>
+  <label class="text-xs muted">Image Quality<select id="pdfQuality" class="field mt-1"><option value="0.95">High</option><option value="0.82" selected>Balanced</option><option value="0.65">Compact</option></select></label>
+  <label class="text-xs muted">Margins<select id="pdfMargin" class="field mt-1"><option value="8">Normal (8 mm)</option><option value="0">No margin</option><option value="15">Wide (15 mm)</option></select></label>
+  <label class="flex items-center gap-2 text-sm"><input id="pdfPassword" type="checkbox" disabled> Password protection (jsPDF core does not provide secure PDF encryption)</label>
+  <div class="text-xs muted">PDF में OCR text searchable बनाने का विकल्प इस build में अलग OCR टेक्स्ट रिपोर्ट के रूप में उपलब्ध है।</div>
+  <button id="confirmPdfBtn" class="btn primary w-full">PDF बनाएं और सेव करें</button>
+  <div id="pdfProgressWrap" class="hidden space-y-1"><div class="progress"><i id="pdfProgress"></i></div><p id="pdfProgressText" class="text-xs muted">Preparing…</p></div>
+ </div>
+</div>
+<div id="ocrModal" class="overlay hidden">
+ <div class="modal space-y-3">
+  <div class="flex justify-between"><b class="text-lg text-emerald-300">OCR Text Recognition</b><button id="closeOcrModal" class="text-xl">×</button></div>
+  <p id="ocrStatus" class="text-xs muted">Preparing OCR engine…</p><div class="progress"><i id="ocrProgress"></i></div>
+  <textarea id="ocrResult" class="field" rows="10" placeholder="पहचाना गया टेक्स्ट यहां दिखाई देगा"></textarea>
+  <div class="grid grid-cols-2 gap-2"><button id="copyOcrBtn" class="btn secondary">Copy Text</button><button id="downloadOcrBtn" class="btn primary">TXT Download</button></div>
+ </div>
+</div>
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] bg-slate-800 border border-slate-600 rounded-xl px-4 py-3 text-sm shadow-xl hidden"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const sections = ['homeSection','cameraSection','cropSection','editorSection','documentSection'];
+const showOnly = id => sections.forEach(s => $(s).classList.toggle('hidden',s!==id));
+const toast = msg => {const el=$('toast');el.textContent=msg;el.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.add('hidden'),2600)};
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const makeId=()=> 'doc_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+const cropCanvas=$('cropCanvas'), cropCtx=cropCanvas.getContext('2d',{willReadFrequently:true});
+const editCanvas=$('editCanvas'), editCtx=editCanvas.getContext('2d',{willReadFrequently:true});
+let sourceImage=null, sourceCanvas=null, corners=[], dragIndex=-1, baseImageData=null, activeFilter='magic';
+let cameraStream=null, facing='environment', flashOn=false, currentDoc={id:makeId(),name:'New Scan',pages:[]}, selectedPage=0, db=null;
+let editOriginal=null, currentEditData=null;
+
+function canvasFromImage(img,maxDim=2400){
+ const scale=Math.min(1,maxDim/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));c.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;
+}
+function imageFromFile(file){
+ return new Promise((resolve,reject)=>{if(!file.type.startsWith('image/'))return reject(new Error('कृपया image file चुनें।'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Image खुल नहीं पाई।'))};img.src=url});
+}
+async function handleFiles(files){
+ const list=[...files].filter(f=>f.type.startsWith('image/'));if(!list.length)return;
+ for(let i=0;i<list.length;i++){try{const img=await imageFromFile(list[i]);sourceImage=img;setupCropper();if(i<list.length-1){toast(`${i+1}/${list.length} image loaded; अगली image के लिए वर्तमान पेज पहले सेव करें।`);break}}catch(e){toast(e.message)}}
+}
+$('galleryInput').addEventListener('change',e=>{handleFiles(e.target.files);e.target.value=''});
+$('importPdfImagesBtn').addEventListener('click',()=>$('galleryInput').click());
+$('newDocumentBtn').addEventListener('click',()=>{currentDoc={id:makeId(),name:'New Scan',pages:[]};selectedPage=0;$('documentName').value=currentDoc.name;renderDocument();showOnly('documentSection')});
+
+function defaultCorners(w,h){const px=w*.06,py=h*.06;return [{x:px,y:py},{x:w-px,y:py},{x:w-px,y:h-py},{x:px,y:h-py}]}
+// Heuristic luminance/gradient scan. Manual corner correction is always available.
+function detectDocument(ctx,w,h){
+ try{
+  const sw=Math.min(500,w),sh=Math.max(1,Math.round(h*sw/w)),tmp=document.createElement('canvas');tmp.width=sw;tmp.height=sh;
+  const t=tmp.getContext('2d',{willReadFrequently:true});t.drawImage(ctx.canvas,0,0,sw,sh);
+  const d=t.getImageData(0,0,sw,sh).data, lum=(x,y)=>{const i=(y*sw+x)*4;return .299*d[i]+.587*d[i+1]+.114*d[i+2]};
+  const edge=(x,y)=>Math.abs(lum(x+1,y)-lum(x-1,y))+Math.abs(lum(x,y+1)-lum(x,y-1));
+  const points=[];const bands=[[0,0,1,0],[1,0,1,1],[1,1,0,1],[0,1,0,0]];
+  // sample edge strength in bands; reject implausibly central points
+  for(const [ax,ay,bx,by] of bands){let best=null,bestScore=-1;
+   for(let k=4;k<=96;k++){const u=k/100;let x=Math.round((ax+(bx-ax)*u)* (sw-1)),y=Math.round((ay+(by-ay)*u)*(sh-1));
+    let score=0,n=0;for(let off=-5;off<=5;off++){const xx=clamp(x+(bx===ax?off:0),1,sw-2),yy=clamp(y+(by===ay?off:0),1,sh-2);score+=edge(xx,yy);n++}
+    if(score/n>bestScore){bestScore=score/n;best={x:x*w/sw,y:y*h/sh}}
+   }points.push(best||null);
+  }
+  if(points.every(Boolean)&&bestScore>10){ // edges in clockwise order top/right/bottom/left: intersection approximation
+    const p=[{x:points[3].x,y:points[0].y},{x:points[1].x,y:points[0].y},{x:points[1].x,y:points[2].y},{x:points[3].x,y:points[2].y}];
+    if(p[1].x-p[0].x>w*.25&&p[2].y-p[1].y>h*.25)return p;
+  }
+ }catch(e){}
+ return defaultCorners(w,h);
+}
+function setupCropper(){
+ sourceCanvas=canvasFromImage(sourceImage,2600);cropCanvas.width=sourceCanvas.width;cropCanvas.height=sourceCanvas.height;
+ cropCtx.drawImage(sourceCanvas,0,0);corners=detectDocument(cropCtx,cropCanvas.width,cropCanvas.height);drawCropUI();showOnly('cropSection');
+}
+function drawCropUI(){
+ cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);cropCtx.drawImage(sourceCanvas,0,0);
+ cropCtx.save();cropCtx.fillStyle='rgba(0,0,0,.48)';cropCtx.fillRect(0,0,cropCanvas.width,cropCanvas.height);
+ cropCtx.beginPath();corners.forEach((p,i)=>i?cropCtx.lineTo(p.x,p.y):cropCtx.moveTo(p.x,p.y));cropCtx.closePath();cropCtx.clip();cropCtx.drawImage(sourceCanvas,0,0);cropCtx.restore();
+ cropCtx.beginPath();corners.forEach((p,i)=>i?cropCtx.lineTo(p.x,p.y):cropCtx.moveTo(p.x,p.y));cropCtx.closePath();cropCtx.strokeStyle='#10b981';cropCtx.lineWidth=Math.max(3,cropCanvas.width*.003);cropCtx.stroke();
+ corners.forEach(p=>{cropCtx.beginPath();cropCtx.arc(p.x,p.y,Math.max(16,cropCanvas.width*.018),0,Math.PI*2);cropCtx.fillStyle='#10b981';cropCtx.fill();cropCtx.lineWidth=4;cropCtx.strokeStyle='white';cropCtx.stroke()});
+}
+function pointerPos(e){const r=cropCanvas.getBoundingClientRect(),p=e.touches?.[0]||e;return{x:(p.clientX-r.left)*cropCanvas.width/r.width,y:(p.clientY-r.top)*cropCanvas.height/r.height}}
+function startDrag(e){const p=pointerPos(e),hit=Math.max(40,cropCanvas.width*.04);dragIndex=corners.findIndex(c=>Math.hypot(c.x-p.x,c.y-p.y)<hit);if(dragIndex>=0)e.preventDefault()}
+function moveDrag(e){if(dragIndex<0)return;e.preventDefault();const p=pointerPos(e);corners[dragIndex]={x:clamp(p.x,0,cropCanvas.width),y:clamp(p.y,0,cropCanvas.height)};drawCropUI()}
+function endDrag(){dragIndex=-1}
+cropCanvas.addEventListener('pointerdown',e=>{cropCanvas.setPointerCapture(e.pointerId);startDrag(e)});cropCanvas.addEventListener('pointermove',moveDrag);cropCanvas.addEventListener('pointerup',endDrag);cropCanvas.addEventListener('pointercancel',endDrag);
+$('resetCornersBtn').onclick=()=>{corners=defaultCorners(cropCanvas.width,cropCanvas.height);drawCropUI()};
+function rotateSource(deg){
+ const c=document.createElement('canvas'),ctx=c.getContext('2d');const swap=Math.abs(deg)%180===90;c.width=swap?sourceCanvas.height:sourceCanvas.width;c.height=swap?sourceCanvas.width:sourceCanvas.height;
+ ctx.translate(c.width/2,c.height/2);ctx.rotate(deg*Math.PI/180);ctx.drawImage(sourceCanvas,-sourceCanvas.width/2,-sourceCanvas.height/2);sourceCanvas=c;
+ const img=new Image();img.onload=()=>{sourceImage=img;cropCanvas.width=c.width;cropCanvas.height=c.height;corners=defaultCorners(c.width,c.height);drawCropUI()};img.src=c.toDataURL('image/jpeg',.98);
+}
+$('rotateLeftBtn').onclick=()=>rotateSource(-90);$('rotateRightBtn').onclick=()=>rotateSource(90);
+function intersect(a,b,c,d){const den=(a.x-b.x)*(c.y-d.y)-(a.y-b.y)*(c.x-d.x);if(Math.abs(den)<1e-8)return null;const t=((a.x-c.x)*(c.y-d.y)-(a.y-c.y)*(c.x-d.x))/den;return{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)}}
+function solveLinear(A,b){const n=b.length;for(let i=0;i<n;i++){let max=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[max][i]))max=j;[A[i],A[max]]=[A[max],A[i]];[b[i],b[max]]=[b[max],b[i]];const pivot=A[i][i];if(Math.abs(pivot)<1e-12)throw Error('Invalid crop corners');for(let k=i;k<n;k++)A[i][k]/=pivot;b[i]/=pivot;for(let j=0;j<n;j++)if(j!==i){const f=A[j][i];for(let k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i]}}return b}
+function homography(src,dst){
+ const A=[],b=[];for(let i=0;i<4;i++){const {x,y}=src[i],{x:u,y:v}=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+ const h=solveLinear(A,b);return [...h,1]
+}
+function perspectiveCrop(){
+ const [tl,tr,br,bl]=corners;const top=Math.hypot(tr.x-tl.x,tr.y-tl.y),bottom=Math.hypot(br.x-bl.x,br.y-bl.y),left=Math.hypot(bl.x-tl.x,bl.y-tl.y),right=Math.hypot(br.x-tr.x,br.y-tr.y);
+ const W=Math.round(clamp(Math.max(top,bottom),100,5000)),H=Math.round(clamp(Math.max(left,right),100,7000));
+ if(W<50||H<50)throw Error('Crop area बहुत छोटी है।');
+ const src=[tl,tr,br,bl],dst=[{x:0,y:0},{x:W-1,y:0},{x:W-1,y:H-1},{x:0,y:H-1}],Hmat=homography(dst,src);
+ const srcData=cropCtx.getImageData(0,0,cropCanvas.width,cropCanvas.height),out=document.createElement('canvas');out.width=W;out.height=H;
+ const ctx=out.getContext('2d',{willReadFrequently:true}),od=ctx.createImageData(W,H),d=od.data,s=srcData.data,sw=cropCanvas.width,sh=cropCanvas.height;
+ // Bilinear pixel interpolation for smooth, high quality rectification.
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const den=Hmat[6]*x+Hmat[7]*y+1,sx=(Hmat[0]*x+Hmat[1]*y+Hmat[2])/den,sy=(Hmat[3]*x+Hmat[4]*y+Hmat[5])/den,ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy,di=(y*W+x)*4;
+  if(ix<0||iy<0||ix>=sw-1||iy>=sh-1){d[di+3]=255;continue}
+  for(let c=0;c<3;c++){const a=s[(iy*sw+ix)*4+c],b=s[(iy*sw+ix+1)*4+c],cc=s[((iy+1)*sw+ix)*4+c],dd=s[((iy+1)*sw+ix+1)*4+c];d[di+c]=a*(1-fx)*(1-fy)+b*fx*(1-fy)+cc*(1-fx)*fy+dd*fx*fy}d[di+3]=255;
+ }
+ ctx.putImageData(od,0,0);openEditor(out);
+}
+function openEditor(canvas){editCanvas.width=canvas.width;editCanvas.height=canvas.height;editOriginal=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);baseImageData=new ImageData(new Uint8ClampedArray(editOriginal.data),editOriginal.width,editOriginal.height);$('brightness').value=0;$('contrast').value=115;$('sharpness').value=0;activeFilter='magic';renderFilter();showOnly('editorSection')}
+$('cropApplyBtn').onclick=()=>{try{perspectiveCrop()}catch(e){toast(e.message)}};
+$('useFullImageBtn').onclick=()=>{const c=document.createElement('canvas');c.width=sourceCanvas.width;c.height=sourceCanvas.height;c.getContext('2d').drawImage(sourceCanvas,0,0);openEditor(c)};
+$('cropCancelBtn').onclick=()=>showOnly('homeSection');$('backCropBtn').onclick=()=>showOnly('cropSection');$('editorCancelBtn').onclick=()=>showOnly('homeSection');
+
+function renderFilter(){
+ if(!baseImageData)return;const w=baseImageData.width,h=baseImageData.height,src=baseImageData.data,dst=new Uint8ClampedArray(src.length);
+ const bright=Number($('brightness').value),contrast=Number($('contrast').value),sharp=Number($('sharpness').value),factor=(259*(contrast+255))/(255*(259-contrast));
+ for(let i=0;i<src.length;i+=4){let r=src[i],g=src[i+1],b=src[i+2];
+  if(activeFilter==='gray'||activeFilter==='bw'){const y=.299*r+.587*g+.114*b;r=g=b=y}
+  if(activeFilter==='magic'){const lum=.299*r+.587*g+.114*b,sat=Math.max(r,g,b)-Math.min(r,g,b);if(lum>188&&sat<48){r=g=b=255}else{r=Math.max(0,(r-110)*1.42+110);g=Math.max(0,(g-110)*1.42+110);b=Math.max(0,(b-110)*1.42+110)}}
+  if(activeFilter==='color'){r=Math.min(255,r*1.08);g=Math.min(255,g*1.08);b=Math.min(255,b*1.08)}
+  r=clamp(factor*(r-128)+128+bright,0,255);g=clamp(factor*(g-128)+128+bright,0,255);b=clamp(factor*(b-128)+128+bright,0,255);
+  if(activeFilter==='bw'){const gray=.299*r+.587*g+.114*b;const threshold=clamp(180+bright*.35,90,230);r=g=b=gray>threshold?255:0}
+  dst[i]=r;dst[i+1]=g;dst[i+2]=b;dst[i+3]=src[i+3];
+ }
+ if(sharp>0){const temp=new Uint8ClampedArray(dst);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;for(let c=0;c<3;c++){const blur=(temp[i-4+c]+temp[i+4+c]+temp[i-w*4+c]+temp[i+w*4+c])/4;dst[i+c]=clamp(temp[i+c]+(temp[i+c]-blur)*sharp,0,255)}}}
+ currentEditData=new ImageData(dst,w,h);editCtx.putImageData(currentEditData,0,0);
+ $('brightVal').textContent=bright;$('contrastVal').textContent=contrast;$('sharpVal').textContent=sharp;
+ document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===activeFilter));
+}
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;renderFilter()});
+['brightness','contrast','sharpness'].forEach(id=>$(id).addEventListener('input',renderFilter));
+$('undoEditBtn').onclick=()=>{activeFilter='original';$('brightness').value=0;$('contrast').value=100;$('sharpness').value=0;renderFilter()};
+function canvasData(canvas,type='image/jpeg',quality=.94){return canvas.toDataURL(type,quality)}
+function addPage(){
+ if(!currentEditData)return;const page={id:makeId(),dataUrl:canvasData(editCanvas,'image/jpeg',.96),width:editCanvas.width,height:editCanvas.height,rotation:0};
+ currentDoc.pages.push(page);selectedPage=currentDoc.pages.length-1;renderDocument();showOnly('documentSection');toast('पेज डॉक्यूमेंट में जोड़ दिया गया।');
+}
+$('savePageBtn').onclick=addPage;
+$('downloadJpgBtn').onclick=()=>downloadData(canvasData(editCanvas,'image/jpeg',.95),`Scan_${Date.now()}.jpg`);
+function downloadData(data,name){const a=document.createElement('a');a.href=data;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function renderDocument(){
+ $('pageCount').textContent=currentDoc.pages.length;$('documentMeta').textContent=`${currentDoc.pages.length} pages`;
+ $('documentName').value=currentDoc.name||'Untitled';$('pageStrip').innerHTML='';
+ currentDoc.pages.forEach((p,i)=>{const wrap=document.createElement('div');wrap.className='thumb'+(i===selectedPage?' active':'');const im=document.createElement('img');im.src=p.dataUrl;im.alt=`Page ${i+1}`;im.onclick=()=>{selectedPage=i;renderDocument()};const label=document.createElement('div');label.className='text-center text-xs muted mt-1';label.textContent=`Page ${i+1}`;const del=document.createElement('button');del.textContent='×';del.title='Delete page';del.onclick=()=>{if(confirm(`Page ${i+1} हटाएं?`)){currentDoc.pages.splice(i,1);selectedPage=clamp(selectedPage,0,currentDoc.pages.length-1);renderDocument()}};wrap.append(im,del,label);$('pageStrip').append(wrap)});
+ $('selectedPageActions').classList.toggle('hidden',!currentDoc.pages.length);
+}
+$('documentName').addEventListener('input',e=>currentDoc.name=e.target.value);
+$('pageDeleteBtn').onclick=()=>{if(!currentDoc.pages.length)return;currentDoc.pages.splice(selectedPage,1);selectedPage=clamp(selectedPage,0,currentDoc.pages.length-1);renderDocument()};
+$('pageRotateBtn').onclick=()=>{const p=currentDoc.pages[selectedPage];if(!p)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.height;c.height=img.width;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(img,-img.width/2,-img.height/2);p.dataUrl=canvasData(c,'image/jpeg',.96);p.width=c.width;p.height=c.height;renderDocument()};img.src=currentDoc.pages[selectedPage].dataUrl};
+$('pageMoveBtn').onclick=()=>{if(currentDoc.pages.length<2)return;const target=prompt(`Page ${selectedPage+1} को किस क्रमांक पर ले जाएं? (1-${currentDoc.pages.length})`,String(Math.min(currentDoc.pages.length,selectedPage+2)));if(target===null)return;const n=Number(target)-1;if(!Number.isInteger(n)||n<0||n>=currentDoc.pages.length)return toast('क्रमांक सही नहीं है।');const [p]=currentDoc.pages.splice(selectedPage,1);currentDoc.pages.splice(n,0,p);selectedPage=n;renderDocument()};
+$('addMoreBtn').onclick=()=>$('galleryInput').click();$('homeBtn').onclick=()=>{showOnly('homeSection');loadRecent()};
+$('saveProjectBtn').onclick=saveDocument;
+$('refreshDocsBtn').onclick=loadRecent;
+$('exportPdfBtn').onclick=()=>{if(!currentDoc.pages.length)return toast('पहले पेज जोड़ें।');$('exportModal').classList.remove('hidden')};
+$('closeExportModal').onclick=()=>$('exportModal').classList.add('hidden');
+
+async function makePdf(){
+ if(!window.jspdf){toast('PDF library लोड नहीं हुई। इंटरनेट जांचें।');return}
+ const {jsPDF}=window.jspdf,size=$('pdfSize').value,orientation=$('pdfOrientation').value,quality=Number($('pdfQuality').value),margin=Number($('pdfMargin').value);
+ let pdf=null;const progress=$('pdfProgress'),wrap=$('pdfProgressWrap'),status=$('pdfProgressText');wrap.classList.remove('hidden');
+ try{
+  for(let i=0;i<currentDoc.pages.length;i++){
+   const page=currentDoc.pages[i],img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=page.dataUrl});
+   const orient=orientation==='auto'?(img.width>=img.height?'l':'p'):orientation;
+   const fmt=size==='original'?[img.width*.264583,img.height*.264583]:size;
+   if(!pdf)pdf=new jsPDF({orientation:orient,unit:'mm',format:fmt,compress:true});
+   else pdf.addPage(fmt,orient);
+   const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=size==='original'?0:margin,ratio=Math.min((pw-2*m)/img.width,(ph-2*m)/img.height),w=img.width*ratio,h=img.height*ratio;
+   const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);const data=c.toDataURL('image/jpeg',quality);
+   pdf.addImage(data,'JPEG',(pw-w)/2,(ph-h)/2,w,h,undefined,'FAST');
+   progress.style.width=`${Math.round((i+1)/currentDoc.pages.length*100)}%`;status.textContent=`PDF तैयार हो रही है… ${i+1}/${currentDoc.pages.length}`;
+  }
+  const blob=pdf.output('blob'),name=safeName(currentDoc.name||'Scan')+'.pdf';saveBlob(blob,name);toast('PDF तैयार है।');
+ }catch(e){console.error(e);toast('PDF बनाते समय समस्या: '+e.message)}
+ finally{setTimeout(()=>{wrap.classList.add('hidden');progress.style.width='0%'},800)}
+}
+function safeName(s){return (s||'Scan').replace(/[\\/:*?"<>|]+/g,'_').trim().slice(0,70)||'Scan'}
+function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}
+$('confirmPdfBtn').onclick=async()=>{await makePdf();$('exportModal').classList.add('hidden')};
+$('exportImagesBtn').onclick=()=>{if(!currentDoc.pages.length)return;currentDoc.pages.forEach((p,i)=>downloadData(p.dataUrl,`${safeName(currentDoc.name)}_Page_${i+1}.jpg`))};
+
+// IndexedDB persistence: documents survive page reloads. Browser storage may still be cleared by the OS/user.
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ProPocketScannerDB',1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('documents'))d.createObjectStore('documents',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function initDB(){try{db=await openDB();await loadRecent()}catch(e){toast('Local storage उपलब्ध नहीं है।')}}
+function saveRecord(doc){return new Promise((resolve,reject)=>{const tx=db.transaction('documents','readwrite');tx.objectStore('documents').put(doc);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function getAllRecords(){return new Promise((resolve,reject)=>{const tx=db.transaction('documents','readonly'),req=tx.objectStore('documents').getAll();req.onsuccess=()=>resolve(req.result.sort((a,b)=>b.updatedAt-a.updatedAt));req.onerror=()=>reject(req.error)})}
+function deleteRecord(id){return new Promise((resolve,reject)=>{const tx=db.transaction('documents','readwrite');tx.objectStore('documents').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+async function saveDocument(){if(!db)return toast('Local storage तैयार नहीं है।');if(!currentDoc.pages.length)return toast('खाली डॉक्यूमेंट सेव नहीं होगा।');currentDoc.name=currentDoc.name.trim()||'Untitled';currentDoc.updatedAt=Date.now();try{await saveRecord(structuredClone(currentDoc));toast('डॉक्यूमेंट डिवाइस में सेव हो गया।');loadRecent()}catch(e){toast('Storage भर गया या सेव नहीं हुआ: '+e.message)}}
+async function loadRecent(){if(!db)return;try{const docs=await getAllRecords(),root=$('recentDocs');root.innerHTML='';if(!docs.length){root.innerHTML='<p class="muted text-sm">अभी कोई सेव डॉक्यूमेंट नहीं है।</p>';return}docs.slice(0,30).forEach(d=>{const row=document.createElement('div');row.className='flex items-center gap-3 bg-slate-900/70 border border-slate-700 rounded-xl p-2';const im=document.createElement('img');im.src=d.pages?.[0]?.dataUrl||'';im.className='w-12 h-14 object-cover rounded';const info=document.createElement('div');info.className='flex-1 min-w-0';const title=document.createElement('div');title.className='font-semibold text-sm truncate';title.textContent=d.name||'Untitled';const meta=document.createElement('div');meta.className='text-xs muted';meta.textContent=`${d.pages?.length||0} pages • ${new Date(d.updatedAt||Date.now()).toLocaleDateString()}`;info.append(title,meta);const open=document.createElement('button');open.className='btn secondary small';open.textContent='Open';open.onclick=()=>{currentDoc=structuredClone(d);selectedPage=0;renderDocument();showOnly('documentSection')};const del=document.createElement('button');del.className='btn danger small';del.textContent='Delete';del.onclick=async()=>{if(confirm('यह सेव डॉक्यूमेंट हटाएं?')){await deleteRecord(d.id);loadRecent()}};row.append(im,info,open,del);root.append(row)})}catch(e){console.warn(e)}}
+
+// Live camera capture and optional torch support.
+async function startCamera(){if(!navigator.mediaDevices?.getUserMedia){toast('इस ब्राउजर में Live Camera सपोर्ट नहीं है।');return}try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});$('cameraVideo').srcObject=cameraStream;showOnly('cameraSection');updateFlashSupport()}catch(e){toast('कैमरा नहीं खुला: '+e.message)}}
+function stopCamera(){if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;$('cameraVideo').srcObject=null;flashOn=false;$('flashBtn').textContent='⚡ Flash Off'}
+function updateFlashSupport(){const track=cameraStream?.getVideoTracks()[0],caps=track?.getCapabilities?.();$('flashBtn').disabled=!caps?.torch}
+$('openCameraBtn').onclick=startCamera;$('closeCameraBtn').onclick=()=>{stopCamera();showOnly('homeSection')};
+$('switchCameraBtn').onclick=async()=>{facing=facing==='environment'?'user':'environment';stopCamera();await startCamera()};
+$('flashBtn').onclick=async()=>{const track=cameraStream?.getVideoTracks()[0];if(!track)return;try{flashOn=!flashOn;await track.applyConstraints({advanced:[{torch:flashOn}]});$('flashBtn').textContent=flashOn?'⚡ Flash On':'⚡ Flash Off'}catch(e){flashOn=false;toast('Flash इस कैमरे पर उपलब्ध नहीं है।')}};
+$('captureBtn').onclick=()=>{const v=$('cameraVideo');if(!v.videoWidth)return toast('कैमरा तैयार नहीं है।');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const img=new Image();img.onload=()=>{sourceImage=img;setupCropper()};img.src=c.toDataURL('image/jpeg',.98);stopCamera()};
+
+// OCR via Tesseract.js. OCR is an online-loaded optional feature and language accuracy depends on selected model.
+async function runOCR(pages){
+ $('ocrModal').classList.remove('hidden');$('ocrResult').value='';$('ocrProgress').style.width='0%';$('ocrStatus').textContent='OCR engine डाउनलोड/लोड हो रहा है…';
+ if(!window.Tesseract){$('ocrStatus').textContent='OCR library लोड नहीं हुई। इंटरनेट कनेक्शन जांचें।';return}
+ let worker;try{
+  worker=await Tesseract.createWorker('eng+hin',1,{logger:m=>{if(m.status){$('ocrStatus').textContent=m.status+(m.progress!=null?' '+Math.round(m.progress*100)+'%':'');if(m.progress!=null)$('ocrProgress').style.width=Math.round(m.progress*100)+'%'}}});
+  let all='';for(let i=0;i<pages.length;i++){const result=await worker.recognize(pages[i].dataUrl);all+=`--- Page ${i+1} ---\n${result.data.text.trim()}\n\n`;$('ocrResult').value=all}
+  $('ocrStatus').textContent='OCR पूरा हुआ। टेक्स्ट को जांचकर ही इस्तेमाल करें।';$('ocrProgress').style.width='100%';
+ }catch(e){$('ocrStatus').textContent='OCR में समस्या: '+e.message}finally{if(worker)await worker.terminate()}
+}
+$('ocrBtn').onclick=()=>runOCR([{dataUrl:canvasData(editCanvas,'image/jpeg',.95)}]);
+$('ocrDocumentBtn').onclick=()=>{if(currentDoc.pages.length)runOCR(currentDoc.pages)};
+$('closeOcrModal').onclick=()=>$('ocrModal').classList.add('hidden');
+$('copyOcrBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('ocrResult').value);toast('Text copied')}catch(e){$('ocrResult').select();document.execCommand('copy');toast('Text copied')}};
+$('downloadOcrBtn').onclick=()=>{const blob=new Blob([$('ocrResult').value],{type:'text/plain;charset=utf-8'});saveBlob(blob,safeName(currentDoc.name||'OCR')+'.txt')};
+
+window.addEventListener('beforeunload',()=>stopCamera());
+initDB();
+})();
+</script>
 </body>
 </html>
